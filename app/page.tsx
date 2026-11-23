@@ -1,39 +1,14 @@
-﻿"use client";
+"use client";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import { dictionaries, locales, type Locale } from "./dictionaries";
+import { useLanguage } from "./components/language-provider";
+import { dictionaries } from "./dictionaries";
 
 const sections = ["routes", "equipment", "guides"];
 export default function Home() {
-  const [locale, setLocale] = useState<Locale>("ru");
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("taula-language");
-      if (locales.includes(stored as Locale)) queueMicrotask(() => setLocale(stored as Locale));
-    } catch { /* Switching remains available if storage is blocked. */ }
-  }, []);
-  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
-  function changeLanguage(next: Locale) {
-    setLocale(next);
-    try { localStorage.setItem("taula-language", next); } catch { /* Use in-memory preference. */ }
-  }
+  const { locale } = useLanguage();
   const t = dictionaries[locale];
   return <>
     <a href="#main" className="skip-link">{t.skip}</a>
-    <header className="border-b border-[var(--border)]">
-      <div className="shell flex flex-wrap items-center justify-between gap-5 py-6">
-        <a href="#" className="brand flex items-center gap-2" aria-label="TAULA">
-          <svg viewBox="0 0 40 32" fill="none" aria-hidden="true" className="h-8 w-10"><path d="M2 28 15 5l8 14 5-8 10 17H2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="m10 14 5 3 4-4" stroke="currentColor" strokeWidth="2"/></svg>
-          <span>TAULA<span className="text-[var(--accent)]">.</span></span>
-        </a>
-        <nav aria-label={t.about} className="order-3 flex w-full justify-center gap-7 text-sm font-semibold md:order-none md:w-auto">
-          {t.nav.map((label,i) => <a key={sections[i]} href={"#"+sections[i]} className="nav-link py-2">{label}</a>)}
-        </nav>
-        <div role="group" aria-label={t.language} className="flex rounded-full border border-[var(--border)] p-1">
-          {locales.map(code => <button key={code} type="button" lang={code} aria-label={{kk:"Қазақша",ru:"Русский",en:"English"}[code]} aria-pressed={locale===code} onClick={()=>changeLanguage(code)} className={"language "+(locale===code?"selected":"")}>{code.toUpperCase()}</button>)}
-        </div>
-      </div>
-    </header>
     <main id="main">
       <section className="shell grid items-center gap-10 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-20">
         <div>

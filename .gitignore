@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Local agent instructions
 /AGENTS.md
+
+!.env.example
+/generated/prisma/
+
+/.auth-test/

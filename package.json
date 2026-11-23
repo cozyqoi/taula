@@ -4,23 +4,48 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit --incremental false",
+    "postinstall": "prisma generate",
+    "db:dev": "prisma migrate dev",
+    "build": "prisma generate && next build",
+    "db:migrate": "prisma migrate deploy",
+    "db:studio": "prisma studio",
+    "db:generate": "prisma generate",
+    "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
+    "test:auth": "tsx scripts/auth-smoke.ts",
+    "db:setup:local": "powershell -NoProfile -File scripts/setup-local-db.ps1",
+    "check:local-auth": "tsx scripts/check-local-auth.ts",
+    "demo:local": "tsx scripts/prepare-local-demo.ts",
+    "check:local-demo": "tsx scripts/check-local-demo.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "1.7.27",
+    "dotenv": "18.0.10",
     "next": "16.4.6",
+    "pg": "8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5"
+  },
+  "type": "module",
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }
