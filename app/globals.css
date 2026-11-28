@@ -49,3 +49,12 @@ button:disabled, .primary-button[aria-disabled="true"] { background: var(--borde
 .field-label input { width: 100%; min-width: 0; min-height: 48px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--background); color: var(--foreground); font-weight: 400; }
 input:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
 .notice { border-left: 3px solid var(--foreground); background: var(--accent-surface); padding: 14px 16px; font-size: .875rem; line-height: 1.6; }
+.field-label select, .field-label textarea { width: 100%; min-width: 0; min-height: 48px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--background); color: var(--foreground); font-weight: 400; }
+.field-label textarea { resize: vertical; }
+select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
+.secondary-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--foreground); border-radius: 8px; padding: 14px 20px; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.secondary-button:hover { background: var(--accent-surface); }
+.secondary-button:active { background: var(--border); }
+dialog { width: calc(100% - 2rem); }
+dialog::backdrop { background: #17324d99; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { outline: 2px solid #9b3524; }

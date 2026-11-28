@@ -1,0 +1,56 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useLanguage } from "./language-provider";
+import { catalogDictionaries } from "../catalog-dictionaries";
+import { translated,photosOf,difficulties,routeTypes,type CatalogItem,type Photo } from "@/lib/catalog-shared";
+
+function Photograph({photo,alt}:{photo:Photo;alt:string}) {
+  const {locale}=useLanguage(),t=catalogDictionaries[locale];const [failed,setFailed]=useState(false);
+  return <figure className="min-w-0">{failed?<p role="status" className="notice">{t.photoFailed}</p>:<div className="relative aspect-[3/2] overflow-hidden rounded-xl"><Image unoptimized src={photo.url} alt={alt} fill sizes="(min-width: 1024px) 600px, 100vw" className="object-cover" onError={()=>setFailed(true)}/></div>}
+    <figcaption className="mt-3 break-words text-sm leading-relaxed text-[var(--muted)]"><a className="nav-link underline" href={photo.source}>{photo.attribution}</a>{" · "}<a className="nav-link underline" href={photo.licenseUrl}>{photo.license}</a><span className="block">{t.unchanged}</span></figcaption></figure>;
+}
+export function RouteCards({items}:{items:CatalogItem[]}) {
+  const {locale}=useLanguage(),t=catalogDictionaries[locale];
+  return <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">{items.map(item=><article key={item.id} className="auth-card min-w-0">
+    {photosOf(item)[0]&&<Photograph photo={photosOf(item)[0]} alt={translated(item,"name",locale)!}/>}
+    <p className="mb-2 mt-6 text-sm text-[var(--muted)]">{translated(item,"district",locale)}</p>
+    <h2 className="break-words text-2xl font-semibold tracking-tight"><Link className="nav-link" href={`/routes/${item.slug}`}>{translated(item,"name",locale)}</Link></h2>
+    <p className="mt-4 text-sm">{t.difficulty}: {item.difficulty?t[item.difficulty]:t.unknown}</p>
+    {item.routeType&&<p className="mt-2 text-sm text-[var(--muted)]">{t[item.routeType]}</p>}
+    <dl className="mt-5 grid gap-3 text-sm">{(["distanceKm","elevationGainM","durationHours"] as const).map(key=>item[key]!=null&&<div className="flex flex-wrap justify-between gap-2" key={key}><dt className="text-[var(--muted)]">{t[key]}</dt><dd className="font-semibold">{new Intl.NumberFormat(locale).format(item[key]!)}</dd></div>)}</dl>
+  </article>)}</div>;
+}
+export function CatalogView({items,filters}:{items:CatalogItem[];filters:{q:string;difficulty:string;routeType:string}}) {
+  const {locale}=useLanguage(),t=catalogDictionaries[locale];const router=useRouter();const [pending,startTransition]=useTransition();
+  return <main id="main" className="shell py-16 lg:py-24"><p className="eyebrow mb-4">TAULA / {t.routes}</p><h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.catalog}</h1><p className="mt-5 max-w-2xl leading-relaxed text-[var(--muted)]">{t.intro}</p>
+    <form className="auth-card my-10 grid items-end gap-5 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]" onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget);const query=new URLSearchParams();for(const [key,value]of data)if(String(value).trim())query.set(key,String(value));startTransition(()=>router.push("/routes?"+query));}}>
+      <label className="field-label md:col-span-2 lg:col-span-1">{t.search}<input name="q" type="search" maxLength={200} defaultValue={filters.q}/></label>
+      <label className="field-label">{t.difficulty}<select name="difficulty" defaultValue={filters.difficulty}><option value="">{t.all}</option>{difficulties.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label>
+      <label className="field-label">{t.routeType}<select name="routeType" defaultValue={filters.routeType}><option value="">{t.all}</option>{routeTypes.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label>
+      <div className="flex flex-wrap items-center gap-5 md:col-span-2"><button disabled={pending} className="primary-button">{pending?t.loading:t.searchButton}</button><Link href="/routes" className="nav-link text-sm" onClick={event=>{const form=event.currentTarget.closest("form");form?.reset();}}>{t.reset}</Link></div>
+    </form>
+    <div aria-busy={pending}>{items.length?<RouteCards items={items}/>:<p role="status" className="notice">{t.empty}</p>}</div><p className="mt-10 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">{t.catalogNote}</p>
+  </main>;
+}
+export function CatalogDetail({item,kind,related=[],preview=false}:{item:CatalogItem;kind:"peaks"|"routes";related?:CatalogItem[];preview?:boolean}) {
+  const {locale}=useLanguage(),t=catalogDictionaries[locale];
+  const fields=kind==="peaks"?["elevationM","latitude","longitude"] as const:["distanceKm","elevationGainM","durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"] as const;
+  return <div className="min-w-0">{!preview&&<Link href="/routes" className="nav-link mb-8 inline-block text-sm">{t.back}</Link>}
+    <p className="mb-3 text-sm text-[var(--muted)]">{translated(item,"district",locale)}</p><h1 className="break-words text-4xl font-semibold tracking-tight sm:text-5xl">{translated(item,"name",locale)}</h1>
+    <div className="mt-10 grid items-start gap-10 lg:grid-cols-2"><div className="grid min-w-0 gap-6">{photosOf(item).map((photo,i)=><Photograph key={photo.url+i} photo={photo} alt={translated(item,"name",locale)!}/>)}{!photosOf(item).length&&<p>{t.noPhoto}</p>}</div>
+      <div className="min-w-0"><p className="whitespace-pre-wrap break-words leading-relaxed">{translated(item,"description",locale)}</p>
+        <dl className="my-8 grid gap-4">{fields.map(key=>item[key]!=null&&<div key={key} className="flex flex-wrap justify-between gap-3 border-b border-[var(--border)] pb-3"><dt>{t[key]}</dt><dd className="font-semibold">{new Intl.NumberFormat(locale,{maximumFractionDigits:6}).format(item[key]!)}</dd></div>)}
+          {kind==="routes"&&<><div><dt>{t.difficulty}</dt><dd className="mt-1 font-semibold">{item.difficulty?t[item.difficulty]:t.unknown}</dd></div>{translated(item,"difficultyScale",locale)&&<div><dt>{t.difficultyScale}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[var(--muted)]">{translated(item,"difficultyScale",locale)}</dd></div>}<div><dt>{t.routeType}</dt><dd className="mt-1 font-semibold">{item.routeType?t[item.routeType]:t.unknown}</dd></div><div><dt>{t.season}</dt><dd className="mt-1">{translated(item,"season",locale)||t.unknown}</dd></div></>}
+        </dl>
+        {item.peak&&<Link className="nav-link mb-6 inline-block underline" href={`/peaks/${item.peak.slug}`}>{translated(item.peak,"name",locale)}</Link>}
+        <p className="break-words text-sm">{item.informationSource?<a className="nav-link underline" href={item.informationSource}>{t.source}</a>:t.noSource}</p>
+        <dl className="mt-6 grid gap-2 text-sm text-[var(--muted)]">{(["createdAt","updatedAt"] as const).map(key=><div key={key}><dt className="inline">{t[key]}: </dt><dd className="inline">{new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(new Date(item[key]))}</dd></div>)}</dl>
+        <p className="notice mt-6">{t.catalogNote}</p>
+      </div></div>
+    {kind==="peaks"&&<section className="mt-16"><h2 className="mb-8 text-2xl font-semibold">{t.related}</h2>{related.length?<RouteCards items={related}/>:<p>{t.noRelated}</p>}</section>}
+  </div>;
+}
+export function CatalogState({error,retry}:{error?:boolean;retry?:()=>void}) {const {locale}=useLanguage(),t=catalogDictionaries[locale];return <main id="main" className="shell py-24"><p role={error?"alert":"status"}>{error?t.unavailable:t.loading}</p>{retry&&<button className="primary-button mt-6" onClick={retry}>{t.retry}</button>}</main>;}

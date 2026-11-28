@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFCF7
+skinparam shadowing false
+skinparam actorBorderColor #17324D
+skinparam usecaseBorderColor #17324D
+skinparam rectangleBorderColor #17324D
+skinparam usecaseBackgroundColor #F5F0E8
+actor Guest
+actor Tourist
+actor Guide
+actor Administrator
+Guest <|-- Tourist
+Tourist <|-- Guide
+Tourist <|-- Administrator
+rectangle "TAULA — implemented features" {
+  usecase "Register a Tourist account" as Register
+  usecase "Sign in" as Login
+  usecase "Browse published routes" as Browse
+  usecase "Search routes across three languages\nand filter by difficulty / route type" as Search
+  usecase "View a published route\nand its information sources" as Route
+  usecase "View a published peak\nand its published routes" as Peak
+  usecase "Switch interface language\n(kk / ru / en)" as Language
+  usecase "View own account profile" as Profile
+  usecase "Sign out" as Logout
+  usecase "View Guide dashboard\n(own profile)" as Dashboard
+  usecase "List users and\npromote Tourist to Guide" as Roles
+  usecase "Create, view and edit\npeaks and routes" as CRUD
+  usecase "Publish, unpublish\nand archive catalogue records" as Publish
+  usecase "Delete catalogue record\nwithout dependencies (confirmed)" as Delete
+}
+Guest -- Register
+Guest -- Login
+Guest -- Browse
+Guest -- Search
+Guest -- Route
+Guest -- Peak
+Guest -- Language
+Tourist -- Profile
+Tourist -- Logout
+Guide -- Dashboard
+Administrator -- Roles
+Administrator -- CRUD
+Administrator -- Publish
+Administrator -- Delete
+@enduml

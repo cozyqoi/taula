@@ -70,3 +70,83 @@ model Verification {
 
   @@index([identifier])
 }
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RouteDifficulty {
+  EASY
+  MODERATE
+  HARD
+}
+
+enum RouteType {
+  ONE_WAY
+  OUT_AND_BACK
+  LOOP
+}
+
+model Peak {
+  id String @id @default(cuid())
+  slug String @unique
+  nameKk String
+  nameRu String
+  nameEn String
+  descriptionKk String
+  descriptionRu String
+  descriptionEn String
+  districtKk String
+  districtRu String
+  districtEn String
+  photos Json @default("[]")
+  informationSource String?
+  status PublicationStatus @default(DRAFT)
+  elevationM Float?
+  latitude Float?
+  longitude Float?
+  routes Route[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model Route {
+  id String @id @default(cuid())
+  slug String @unique
+  nameKk String
+  nameRu String
+  nameEn String
+  descriptionKk String
+  descriptionRu String
+  descriptionEn String
+  districtKk String
+  districtRu String
+  districtEn String
+  photos Json @default("[]")
+  informationSource String?
+  status PublicationStatus @default(DRAFT)
+  peakId String?
+  peak Peak? @relation(fields: [peakId], references: [id], onDelete: Restrict)
+  difficulty RouteDifficulty?
+  difficultyScaleKk String?
+  difficultyScaleRu String?
+  difficultyScaleEn String?
+  seasonKk String?
+  seasonRu String?
+  seasonEn String?
+  routeType RouteType?
+  startLatitude Float?
+  startLongitude Float?
+  finishLatitude Float?
+  finishLongitude Float?
+  distanceKm Float?
+  elevationGainM Float?
+  durationHours Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([peakId])
+  @@index([status, difficulty, routeType])
+}
