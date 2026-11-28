@@ -1,4 +1,4 @@
-import { difficulties, routeTypes, statuses, type Kind, type Photo } from "./catalog-shared";
+import { difficulties, statuses, type Kind, type Photo } from "./catalog-shared";
 export class CatalogError extends Error {
   constructor(public code:string, public field?:string) { super(code); }
 }
@@ -18,7 +18,7 @@ function number(data:Record<string,unknown>,key:string,min:number,max:number,pos
 function choice<T extends string>(data:Record<string,unknown>,key:string,values:readonly T[],required=false):T|null {
   const value=text(data,key,required,128); if(value&&!values.includes(value as T))invalid(key);return value as T|null;
 }
-export function safeUrl(value:string) {try {const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password;}catch{return false;}}
+export function safeUrl(value:string) {try {const url=new URL(value);return ["http:","https:"].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}}
 function url(data:Record<string,unknown>,key:string,required=false) {const value=text(data,key,required,2048);if(value&&!safeUrl(value))invalid(key);return value;}
 export function validateCatalog(input:unknown,kind:Kind) {
   if(!input||typeof input!=="object"||Array.isArray(input))invalid("form");
@@ -36,10 +36,13 @@ export function validateCatalog(input:unknown,kind:Kind) {
     if(!raw||typeof raw!=="object"||Array.isArray(raw))invalid("photos");
     const p=raw as Record<string,unknown>;
     const image=text(p,"url",true,2048)!;
-    if(!safeUrl(image)&&!/^\/images\/[a-zA-Z0-9/_-]+\.(jpg|jpeg|png|webp)$/.test(image))invalid("photos");
-    return {url:image,source:url(p,"source",true)!,attribution:text(p,"attribution",true,500)!,license:text(p,"license",true,200)!,licenseUrl:url(p,"licenseUrl",true)!};
+    const assetId=text(p,"assetId",false,128);
+    if(!safeUrl(image)&&!/^\/images\/[a-zA-Z0-9/_-]+\.(jpg|jpeg|png|webp)$/.test(image)&&!(assetId&&image===`/api/files/${assetId}`))invalid("photos");
+    const origin=choice(p,"origin",["OWN","EXTERNAL"] as const)??"EXTERNAL";
+    const external=origin==="EXTERNAL";
+    return {url:image,origin,...(assetId?{assetId}:{}),source:url(p,"source",external)??"",attribution:text(p,"attribution",external,500)??"",license:text(p,"license",external,200)??"",licenseUrl:url(p,"licenseUrl")??""};
   });
-  const informationSource=url(d,"informationSource",status==="PUBLISHED");
+  const informationSource=url(d,"informationSource");
   if(status==="PUBLISHED"&&!photos.length)throw new CatalogError("publication","photos");
   const common={slug,status,...translations,photos,informationSource};
   if(kind==="peaks") {
@@ -56,6 +59,6 @@ export function validateCatalog(input:unknown,kind:Kind) {
   const finishLatitude=number(d,"finishLatitude",-90,90),finishLongitude=number(d,"finishLongitude",-180,180);
   if((startLatitude===null)!==(startLongitude===null))invalid("startLatitude");
   if((finishLatitude===null)!==(finishLongitude===null))invalid("finishLatitude");
-  return {kind,data:{...common,...notes,peakId:text(d,"peakId",false,128),difficulty,routeType:choice(d,"routeType",routeTypes),startLatitude,startLongitude,finishLatitude,finishLongitude,
+  return {kind,data:{...common,...notes,peakId:text(d,"peakId",false,128),difficulty,startLatitude,startLongitude,finishLatitude,finishLongitude,
     distanceKm:number(d,"distanceKm",0,10000,true),elevationGainM:number(d,"elevationGainM",0,100000),durationHours:number(d,"durationHours",0,10000,true)}} as const;
 }

@@ -9,7 +9,7 @@ cta: "Открыть возможности", about: "О проекте", region
 heading: "Меньше подготовки. Больше открытий.",
 description: "Мы создаём пространство для тех, кто хочет чаще бывать в горах. Здесь будет проще выбрать путь, подготовиться к выходу и найти опытного гида.",
 features: [
-{title:"Найди свой маршрут",text:"Планируем собрать маршруты с GPX-треками, описанием сложности и картой, чтобы было проще выбрать свой путь."},
+{title:"Найди свой маршрут",text:"Выбирай маршрут в каталоге: ищи по названию, району или вершине, используй фильтры и подборки. Открой описание, фотографии и доступные характеристики; скачай GPX, если он прикреплён."},
 {title:"Собери рюкзак",text:"В будущем здесь появится каталог снаряжения и аренда — от треккинговых палок до палаток."},
 {title:"Доверься опыту",text:"Планируем добавить профили гидов и заявки на сопровождение для более уверенного знакомства с горами."}],
 future:"Скоро",
@@ -22,7 +22,7 @@ cta:"Мүмкіндіктерді көру", about:"Жоба туралы", regi
 heading:"Дайындық жеңіл. Жаңалық көп.",
 description:"Біз тауға жиі барғысы келетіндерге арналған орта құрып жатырмыз. Мұнда бағыт таңдау, жорыққа дайындалу және тәжірибелі гид табу оңайырақ болады.",
 features:[
-{title:"Өз бағытыңды тап",text:"Өзіңе қолайлы жолды таңдау үшін GPX-тректері, күрделілік сипаттамасы және картасы бар бағыттарды жинауды жоспарлаймыз."},
+{title:"Өз бағытыңды тап",text:"Каталогтан атауы, ауданы немесе шыңы бойынша бағыт іздеп, сүзгілер мен топтамаларды қолдан. Сипаттаманы, фотоларды және қолжетімді сипаттамаларды қарап, тіркелген GPX файлын жүктеп ал."},
 {title:"Рюкзагыңды жина",text:"Болашақта мұнда треккинг таяқтарынан шатырларға дейінгі жабдықтар каталогы мен жалға алу мүмкіндігі пайда болады."},
 {title:"Тәжірибеге сен",text:"Таумен сенімді танысу үшін гидтердің профильдері мен бірге шығуға өтінім беру мүмкіндігін қосуды жоспарлаймыз."}],
 future:"Жақында",
@@ -35,7 +35,7 @@ cta:"Explore the possibilities",about:"About the project",region:"Almaty and bey
 heading:"Less planning. More discovery.",
 description:"We are building a place for people who want to spend more time in the mountains. Choosing a trail, preparing for a trip and finding an experienced guide will be easier here.",
 features:[
-{title:"Find your trail",text:"We plan to bring together routes with GPX tracks, difficulty descriptions and maps to help you choose your next adventure."},
+{title:"Find your trail",text:"Search the catalogue by route, district or peak name, and explore filters and collections. View descriptions, photographs and available measurements; download GPX where attached."},
 {title:"Pack your backpack",text:"A future equipment catalogue will offer rental options, from trekking poles to tents."},
 {title:"Go with experience",text:"Guide profiles and trip requests are planned to help you explore the mountains with confidence."}],
 future:"Coming soon",

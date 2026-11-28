@@ -14,6 +14,7 @@ relations = []
 for model, body in models.items():
     lines.append(f"    {model} {{")
     fks = set(re.findall(r"fields:\s*\[([\w]+)\]", body))
+    composite_pks = {name.strip() for group in re.findall(r"@@id\(\[([^]]+)\]",body) for name in group.split(',')}
     for line in body.splitlines():
         match = re.match(r"\s*(\w+)\s+([\w]+)(\?|\[\])?(.*)", line)
         if not match:
@@ -22,9 +23,11 @@ for model, body in models.items():
         if typ in models:
             if "@relation" in attrs:
                 fk = re.search(r"fields:\s*\[(\w+)\]", attrs).group(1)
-                relations.append(f'    {typ} {"|o" if suffix == "?" else "||"}--o{{ {model} : "{fk}"')
+                unique = re.search(rf"\b{fk}\s+[^\n]*@unique",body) is not None
+                right = "o|" if unique else "o{"
+                relations.append(f'    {typ} {"|o" if suffix == "?" else "||"}--{right} {model} : "{fk}"')
             continue
-        flags = [flag for flag, condition in [("PK", "@id" in attrs), ("FK", field in fks), ("UK", "@unique" in attrs)] if condition]
+        flags = [flag for flag, condition in [("PK", "@id" in attrs or field in composite_pks), ("FK", field in fks), ("UK", "@unique" in attrs)] if condition]
         lines.append(f'        {typ} {field}{" " + ",".join(flags) if flags else ""}{chr(32) + chr(34) + "nullable" + chr(34) if suffix == "?" else ""}')
     # Account has a composite unique key; documented below rather than claiming per-field uniqueness.
     lines.append("    }")

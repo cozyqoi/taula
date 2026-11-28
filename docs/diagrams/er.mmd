@@ -96,9 +96,37 @@ erDiagram
         Float distanceKm "nullable"
         Float elevationGainM "nullable"
         Float durationHours "nullable"
+        String gpxAssetId FK,UK "nullable"
         DateTime createdAt
         DateTime updatedAt
+    }
+    UploadAsset {
+        String id PK
+        UploadKind kind
+        String storageKey UK
+        String originalName
+        String contentType
+        Int byteSize
+        String uploadedById FK
+        DateTime createdAt
+    }
+    Collection {
+        String id PK
+        String slug UK
+        String nameKk
+        String nameRu
+        String nameEn
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    PeakCollection {
+        String peakId PK,FK
+        String collectionId PK,FK
     }
     User ||--o{ Session : "userId"
     User ||--o{ Account : "userId"
     Peak |o--o{ Route : "peakId"
+    UploadAsset |o--o| Route : "gpxAssetId"
+    User ||--o{ UploadAsset : "uploadedById"
+    Peak ||--o{ PeakCollection : "peakId"
+    Collection ||--o{ PeakCollection : "collectionId"

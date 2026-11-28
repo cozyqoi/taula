@@ -73,8 +73,8 @@ try{
     check((await (await request("/peaks/"+common.slug)).text()).includes(route.nameRu),"peak page lists published linked route");
     for(const q of [route.nameKk,route.nameRu,route.nameEn,common.districtKk,common.districtRu,common.districtEn,common.nameKk,common.nameRu,common.nameEn,route.nameEn.toUpperCase()])check((await publicItems("q="+encodeURIComponent(q))).some(x=>x.id===created.id),"search matches "+q);
     check((await publicItems("q="+route.slug+"&difficulty=HARD")).length===0,"nonmatching filter excludes route");
-    check((await publicItems("q="+encodeURIComponent(route.nameEn)+"&difficulty=MODERATE&routeType=OUT_AND_BACK")).some(x=>x.id===created.id),"combined filters find route");
-    check(!(await publicItems("q="+encodeURIComponent(route.nameEn)+"&routeType=LOOP")).some(x=>x.id===created.id),"route type filter excludes different type");
+    check((await publicItems("q="+encodeURIComponent(route.nameEn)+"&difficulty=MODERATE")).some(x=>x.id===created.id),"difficulty filter finds route");
+    check((await publicItems("q="+encodeURIComponent(route.nameEn)+"&routeType=LOOP")).some(x=>x.id===created.id),"legacy route type query no longer filters results");
     route={...route,nameRu:"Обновлённый маршрут "+prefix};
     await data(await request("/api/admin/catalog/routes/"+created.id,admin,"PUT",route),200,"Admin edits route");
     check(await visible(route.slug,route.nameRu),"edit reflected on public page");

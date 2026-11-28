@@ -24,6 +24,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  uploads       UploadAsset[]
 }
 
 model Session {
@@ -108,6 +109,7 @@ model Peak {
   latitude Float?
   longitude Float?
   routes Route[]
+  memberships PeakCollection[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status])
@@ -145,8 +147,49 @@ model Route {
   distanceKm Float?
   elevationGainM Float?
   durationHours Float?
+  gpxAssetId String? @unique
+  gpxAsset UploadAsset? @relation(fields: [gpxAssetId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([peakId])
   @@index([status, difficulty, routeType])
+}
+
+enum UploadKind {
+  PHOTO
+  GPX
+}
+
+model UploadAsset {
+  id String @id @default(uuid())
+  kind UploadKind
+  storageKey String @unique
+  originalName String
+  contentType String
+  byteSize Int
+  uploadedById String
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  gpxRoute Route?
+  createdAt DateTime @default(now())
+  @@index([uploadedById])
+}
+
+model Collection {
+  id String @id @default(cuid())
+  slug String @unique
+  nameKk String
+  nameRu String
+  nameEn String
+  peaks PeakCollection[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PeakCollection {
+  peakId String
+  collectionId String
+  peak Peak @relation(fields: [peakId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  @@id([peakId, collectionId])
+  @@index([collectionId])
 }

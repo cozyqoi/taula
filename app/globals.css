@@ -58,3 +58,12 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foregrou
 dialog { width: calc(100% - 2rem); }
 dialog::backdrop { background: #17324d99; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { outline: 2px solid #9b3524; }
+.site-header-layout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; }
+.site-header-nav { order: 3; width: 100%; }
+@media (min-width: 1280px) {
+  .site-header-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .site-header-nav { order: 0; width: auto; }
+  .site-header-account { justify-self: end; justify-content: end; }
+}
+.field-label input[type="file"] { max-width: 100%; padding: 10px; font-size: .875rem; }
+input[type="checkbox"]:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }

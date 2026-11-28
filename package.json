@@ -17,6 +17,7 @@
     "test:auth": "tsx scripts/auth-smoke.ts",
     "db:seed:catalog": "tsx scripts/seed-catalog.ts",
     "test:catalog": "tsx scripts/catalog-smoke.ts",
+    "test:uploads": "tsx scripts/uploads-smoke.ts",
     "db:setup:local": "powershell -NoProfile -File scripts/setup-local-db.ps1",
     "check:local-auth": "tsx scripts/check-local-auth.ts",
     "demo:local": "tsx scripts/prepare-local-demo.ts",
@@ -31,7 +32,9 @@
     "pg": "8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "0.0.1"
+    "saxes": "6.0.0",
+    "server-only": "0.0.1",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

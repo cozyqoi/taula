@@ -2,6 +2,7 @@ import { currentUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { CatalogError, validateCatalog } from "@/lib/catalog-validation";
 import { revalidatePath } from "next/cache";
+import { peakInclude,routeInclude } from "@/lib/catalog-includes";
 type Context={params:Promise<{kind:string;path?:string[]}>};
 async function handle(request:Request,context:Context) {
   const actor=await currentUser();
@@ -11,8 +12,8 @@ async function handle(request:Request,context:Context) {
   const id=path[0];
   try {
     if(request.method==="GET") {
-      const item=kind==="peaks" ? id?await db.peak.findUnique({where:{id}}):await db.peak.findMany({orderBy:{updatedAt:"desc"}})
-        :id?await db.route.findUnique({where:{id}}):await db.route.findMany({orderBy:{updatedAt:"desc"}});
+      const item=kind==="peaks" ? id?await db.peak.findUnique({where:{id},include:peakInclude}):await db.peak.findMany({orderBy:{updatedAt:"desc"},include:peakInclude})
+        :id?await db.route.findUnique({where:{id},include:routeInclude}):await db.route.findMany({orderBy:{updatedAt:"desc"},include:routeInclude});
       return Response.json(item??{code:"missing"},{status:item?200:404,headers:{"Cache-Control":"no-store"}});
     }
     // Cookie-authenticated writes must originate from this application, including direct requests.
@@ -26,10 +27,34 @@ async function handle(request:Request,context:Context) {
     } else {
       if((request.method==="POST"&&id)||(request.method==="PUT"&&!id))throw new CatalogError("invalid");
       const raw=await request.text();if(raw.length>300000)throw new CatalogError("invalid");
-      const validated=validateCatalog(JSON.parse(raw),kind);
-      const result=validated.kind==="peaks"
-        ?id?await db.peak.update({where:{id},data:validated.data}):await db.peak.create({data:validated.data})
-        :id?await db.route.update({where:{id},data:validated.data}):await db.route.create({data:validated.data});
+      const body=JSON.parse(raw),validated=validateCatalog(body,kind);
+      const result=await db.$transaction(async tx=>{
+        for(const photo of validated.data.photos)if(photo.assetId&&!await tx.uploadAsset.findFirst({where:{id:photo.assetId,kind:"PHOTO"}}))throw new CatalogError("invalidPhoto","photos");
+        if(validated.kind==="peaks"){
+          let memberships;
+          if(body.collectionIds!==undefined){
+            if(!Array.isArray(body.collectionIds)||body.collectionIds.length>100||body.collectionIds.some((v:unknown)=>typeof v!=="string"||v.length>128))throw new CatalogError("invalid","collections");
+            const ids=[...new Set<string>(body.collectionIds)];
+            if(await tx.collection.count({where:{id:{in:ids}}})!==ids.length)throw new CatalogError("invalid","collections");
+            memberships={...(id?{deleteMany:{}}:{}),create:ids.map(collectionId=>({collectionId}))};
+          }
+          const data={...validated.data,...(memberships?{memberships}:{})};
+          return id?tx.peak.update({where:{id},data,include:peakInclude}):tx.peak.create({data,include:peakInclude});
+        }
+        let gpxAssetId:string|null|undefined;
+        if(body.gpxAssetId!==undefined){
+          if(body.gpxAssetId!==null&&(typeof body.gpxAssetId!=="string"||body.gpxAssetId.length>128))throw new CatalogError("invalidGpx");
+          gpxAssetId=body.gpxAssetId||null;
+          const existing=id?await tx.route.findUnique({where:{id},select:{gpxAssetId:true}}):null;
+          if(existing?.gpxAssetId&&existing.gpxAssetId!==gpxAssetId&&body.confirmGpx!==existing.gpxAssetId)throw new CatalogError("confirmGpx");
+          if(gpxAssetId){
+            if(!await tx.uploadAsset.findFirst({where:{id:gpxAssetId,kind:"GPX"}}))throw new CatalogError("invalidGpx");
+            if(await tx.route.findFirst({where:{gpxAssetId,...(id?{id:{not:id}}:{})}}))throw new CatalogError("gpxInUse");
+          }
+        }
+        const data={...validated.data,...(gpxAssetId!==undefined?{gpxAssetId}:{})};
+        return id?tx.route.update({where:{id},data,include:routeInclude}):tx.route.create({data,include:routeInclude});
+      });
       revalidatePath("/routes","layout");revalidatePath("/peaks","layout");revalidatePath("/admin");
       return Response.json(result,{status:id?200:201});
     }

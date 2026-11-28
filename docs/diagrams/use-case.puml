@@ -17,7 +17,7 @@ rectangle "TAULA — implemented features" {
   usecase "Register a Tourist account" as Register
   usecase "Sign in" as Login
   usecase "Browse published routes" as Browse
-  usecase "Search routes across three languages\nand filter by difficulty / route type" as Search
+  usecase "Search routes across three languages\nand filter by difficulty / collection" as Search
   usecase "View a published route\nand its information sources" as Route
   usecase "View a published peak\nand its published routes" as Peak
   usecase "Switch interface language\n(kk / ru / en)" as Language
@@ -28,6 +28,10 @@ rectangle "TAULA — implemented features" {
   usecase "Create, view and edit\npeaks and routes" as CRUD
   usecase "Publish, unpublish\nand archive catalogue records" as Publish
   usecase "Delete catalogue record\nwithout dependencies (confirmed)" as Delete
+  usecase "Upload real photos, preserve attribution\nand choose a cover" as Photos
+  usecase "Attach, replace and detach GPX\nwith confirmation" as GPX
+  usecase "Choose peak membership\nin collections" as Collections
+  usecase "Download GPX of a published route" as Download
 }
 Guest -- Register
 Guest -- Login
@@ -43,4 +47,8 @@ Administrator -- Roles
 Administrator -- CRUD
 Administrator -- Publish
 Administrator -- Delete
+Administrator -- Photos
+Administrator -- GPX
+Administrator -- Collections
+Guest -- Download
 @enduml
