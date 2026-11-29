@@ -25,6 +25,9 @@ model User {
   sessions      Session[]
   accounts      Account[]
   uploads       UploadAsset[]
+  hikes Hike[]
+  bookings HikeBooking[]
+  completions RouteCompletion[]
 }
 
 model Session {
@@ -147,6 +150,8 @@ model Route {
   distanceKm Float?
   elevationGainM Float?
   durationHours Float?
+  hikes Hike[]
+  completions RouteCompletion[]
   gpxAssetId String? @unique
   gpxAsset UploadAsset? @relation(fields: [gpxAssetId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now())
@@ -192,4 +197,96 @@ model PeakCollection {
   collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   @@id([peakId, collectionId])
   @@index([collectionId])
+}
+
+
+enum HikeStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED_TOURIST
+  CANCELLED_HIKE
+}
+
+enum PaymentStatus {
+  UNPAID
+}
+
+model Hike {
+  id String @id @default(cuid())
+  guideId String
+  guide User @relation(fields: [guideId], references: [id], onDelete: Restrict)
+  routeId String
+  route Route @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  nameKk String
+  nameRu String
+  nameEn String
+  descriptionKk String
+  descriptionRu String
+  descriptionEn String
+  meetingKk String
+  meetingRu String
+  meetingEn String
+  includedKk String
+  includedRu String
+  includedEn String
+  bringKk String
+  bringRu String
+  bringEn String
+  startsAt DateTime @db.Timestamptz(3)
+  priceKzt Int
+  capacity Int
+  status HikeStatus @default(DRAFT)
+  bookings HikeBooking[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([guideId])
+  @@index([routeId, status, startsAt])
+  @@index([status, startsAt])
+}
+
+model HikeBooking {
+  id String @id @default(cuid())
+  hikeId String
+  hike Hike @relation(fields: [hikeId], references: [id], onDelete: Restrict)
+  touristId String
+  tourist User @relation(fields: [touristId], references: [id], onDelete: Restrict)
+  status BookingStatus @default(PENDING)
+  priceKzt Int
+  paymentStatus PaymentStatus @default(UNPAID)
+  events BookingEvent[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([hikeId, touristId])
+  @@index([touristId])
+}
+
+model BookingEvent {
+  id String @id @default(cuid())
+  bookingId String
+  booking HikeBooking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  status BookingStatus
+  actorId String
+  createdAt DateTime @default(now())
+  @@index([bookingId, createdAt])
+}
+
+model RouteCompletion {
+  id String @id @default(cuid())
+  touristId String
+  tourist User @relation(fields: [touristId], references: [id], onDelete: Restrict)
+  routeId String
+  route Route @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  completedOn DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([touristId, routeId])
+  @@index([routeId])
 }

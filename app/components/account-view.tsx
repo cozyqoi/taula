@@ -1,9 +1,11 @@
 "use client";
+import { HikesLink } from "./hikes-view";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLanguage } from "./language-provider";
 import { authDictionaries } from "../auth-dictionaries";
 type User = {name:string; email:string; role:"Tourist"|"Guide"|"Admin"; createdAt:string};
-export function AccountView({user,notice,mode="account"}:{user:User; notice?:string; mode?:"account"|"guide"}) {
+export function AccountView({user,notice,mode="account",children}:{user:User; notice?:string; mode?:"account"|"guide";children?:ReactNode}) {
 const {locale}=useLanguage(),t=authDictionaries[locale];
 return <main id="main" className="shell py-16 lg:py-24">
 <p className="eyebrow mb-4">TAULA / {t[user.role]}</p>
@@ -18,5 +20,5 @@ return <main id="main" className="shell py-16 lg:py-24">
 {user.role==="Guide" && mode!=="guide" && <Link className="primary-button" href="/guide">{t.guide}</Link>}
 {mode==="guide" && <Link className="primary-button" href="/account">{t.account}</Link>}
 <Link className="nav-link py-4 text-sm font-semibold" href="/">{t.home} ↗</Link>
-</div></main>;
+</div>{(user.role==="Guide"||user.role==="Admin")&&<HikesLink admin={user.role==="Admin"}/>} {children}</main>;
 }

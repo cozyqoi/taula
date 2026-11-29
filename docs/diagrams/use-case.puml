@@ -11,8 +11,8 @@ actor Tourist
 actor Guide
 actor Administrator
 Guest <|-- Tourist
-Tourist <|-- Guide
-Tourist <|-- Administrator
+Guest <|-- Guide
+Guest <|-- Administrator
 rectangle "TAULA — implemented features" {
   usecase "Register a Tourist account" as Register
   usecase "Sign in" as Login
@@ -23,7 +23,14 @@ rectangle "TAULA — implemented features" {
   usecase "Switch interface language\n(kk / ru / en)" as Language
   usecase "View own account profile" as Profile
   usecase "Sign out" as Logout
-  usecase "View Guide dashboard\n(own profile)" as Dashboard
+  usecase "View Guide dashboard\nand own hikes" as Dashboard
+  usecase "Browse upcoming guided hikes\nand view hike details" as Hikes
+  usecase "Create, edit, publish, cancel\nand complete own hikes" as ManageHikes
+  usecase "Request one place / cancel own request\nand view own request history" as Booking
+  usecase "Confirm participation or reject\npending requests on own hikes" as Requests
+  usecase "Manage all hikes and their requests" as AllHikes
+  usecase "Mark a published route as completed,\nchange date or remove private mark" as Completed
+  usecase "View own completed routes\nand filter catalogue by completion" as CompletedList
   usecase "List users and\npromote Tourist to Guide" as Roles
   usecase "Create, view and edit\npeaks and routes" as CRUD
   usecase "Publish, unpublish\nand archive catalogue records" as Publish
@@ -43,6 +50,17 @@ Guest -- Language
 Tourist -- Profile
 Tourist -- Logout
 Guide -- Dashboard
+Guest -- Hikes
+Tourist -- Booking
+Tourist -- Completed
+Tourist -- CompletedList
+Guide -- ManageHikes
+Guide -- Requests
+Administrator -- AllHikes
+Guide -- Profile
+Guide -- Logout
+Administrator -- Profile
+Administrator -- Logout
 Administrator -- Roles
 Administrator -- CRUD
 Administrator -- Publish

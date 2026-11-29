@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLanguage } from "./language-provider";
 import { authDictionaries } from "../auth-dictionaries";
 import { assignGuide } from "../admin/actions";
+import { HikesLink } from "./hikes-view";
 import { CatalogAdminLinks } from "./catalog-admin";
 type User={id:string;name:string;email:string;role:"Tourist"|"Guide"|"Admin"};
 function GuideForm({id,role}:{id:string;role:User["role"]}) {
@@ -15,7 +16,7 @@ export function AdminView({users}:{users:User[]}) {
 const {locale}=useLanguage(),t=authDictionaries[locale];
 return <main id="main" className="shell py-16 lg:py-24">
 <p className="eyebrow mb-4">TAULA / {t.Admin}</p><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.admin}</h1>
-<CatalogAdminLinks/><p className="mt-4 max-w-xl leading-relaxed text-[var(--muted)]">{t.adminIntro}</p><h2 className="mb-5 mt-10 text-xl font-semibold">{t.users}</h2>
+<CatalogAdminLinks/><HikesLink admin/><p className="mt-4 max-w-xl leading-relaxed text-[var(--muted)]">{t.adminIntro}</p><h2 className="mb-5 mt-10 text-xl font-semibold">{t.users}</h2>
 <div className="grid gap-5 md:grid-cols-2">{users.map(user=><article key={user.id} className="auth-card min-w-0"><h3 className="break-words text-lg font-semibold">{user.name}</h3><p className="mt-2 break-all text-sm text-[var(--muted)]">{user.email}</p><p className="mt-3 text-sm">{t.role}: {t[user.role]}</p><GuideForm id={user.id} role={user.role}/></article>)}</div>
 {!users.length && <p>{t.empty}</p>}<Link href="/account" className="nav-link mt-8 inline-block text-sm">← {t.account}</Link>
 </main>;

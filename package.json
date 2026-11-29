@@ -21,7 +21,8 @@
     "db:setup:local": "powershell -NoProfile -File scripts/setup-local-db.ps1",
     "check:local-auth": "tsx scripts/check-local-auth.ts",
     "demo:local": "tsx scripts/prepare-local-demo.ts",
-    "check:local-demo": "tsx scripts/check-local-demo.ts"
+    "check:local-demo": "tsx scripts/check-local-demo.ts",
+    "test:hikes": "tsx scripts/hikes-smoke.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

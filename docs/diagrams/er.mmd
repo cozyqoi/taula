@@ -123,6 +123,57 @@ erDiagram
         String peakId PK,FK
         String collectionId PK,FK
     }
+    Hike {
+        String id PK
+        String guideId FK
+        String routeId FK
+        String nameKk
+        String nameRu
+        String nameEn
+        String descriptionKk
+        String descriptionRu
+        String descriptionEn
+        String meetingKk
+        String meetingRu
+        String meetingEn
+        String includedKk
+        String includedRu
+        String includedEn
+        String bringKk
+        String bringRu
+        String bringEn
+        DateTime startsAt
+        Int priceKzt
+        Int capacity
+        HikeStatus status
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    HikeBooking {
+        String id PK
+        String hikeId FK
+        String touristId FK
+        BookingStatus status
+        Int priceKzt
+        PaymentStatus paymentStatus
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    BookingEvent {
+        String id PK
+        String bookingId FK
+        BookingStatus status
+        String actorId
+        DateTime createdAt
+    }
+    RouteCompletion {
+        String id PK
+        String touristId FK
+        String routeId FK
+        DateTime completedOn
+        DateTime createdAt
+        DateTime updatedAt
+    }
     User ||--o{ Session : "userId"
     User ||--o{ Account : "userId"
     Peak |o--o{ Route : "peakId"
@@ -130,3 +181,10 @@ erDiagram
     User ||--o{ UploadAsset : "uploadedById"
     Peak ||--o{ PeakCollection : "peakId"
     Collection ||--o{ PeakCollection : "collectionId"
+    User ||--o{ Hike : "guideId"
+    Route ||--o{ Hike : "routeId"
+    Hike ||--o{ HikeBooking : "hikeId"
+    User ||--o{ HikeBooking : "touristId"
+    HikeBooking ||--o{ BookingEvent : "bookingId"
+    User ||--o{ RouteCompletion : "touristId"
+    Route ||--o{ RouteCompletion : "routeId"

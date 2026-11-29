@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, isValidPasswordLength } from "@/lib/password-policy";
 import { useLanguage } from "./language-provider";
 import { authDictionaries, authError } from "../auth-dictionaries";
-export function AuthForm({mode,notice}:{mode:"login"|"register";notice?:string}) {
+export function AuthForm({mode,notice,returnTo}:{mode:"login"|"register";notice?:string;returnTo?:string}) {
 const router = useRouter();
 const {locale} = useLanguage(), t=authDictionaries[locale];
 const register=mode==="register";
@@ -23,7 +23,8 @@ try {
 const result=register ? await authClient.signUp.email({name,email,password}) : await authClient.signIn.email({email,password});
 if(result.error) {setError(authError(result.error.code,result.error.status));setBusy(false);return;}
 form.reset(); setBusy(false);
-router.replace("/account?notice="+(register?"registered":"signedIn")); router.refresh();
+const safeReturn=returnTo&&/^\/hikes\/[a-zA-Z0-9_-]+$/.test(returnTo)?returnTo:null;
+router.replace(safeReturn??("/account?notice="+(register?"registered":"signedIn"))); router.refresh();
 } catch {setError("unavailable");setBusy(false);}
 }
 return <main id="main" className="shell py-16 lg:py-24"><div className="mx-auto max-w-md">
