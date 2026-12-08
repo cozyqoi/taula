@@ -55,6 +55,10 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foregrou
 .secondary-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--foreground); border-radius: 8px; padding: 14px 20px; font-size: .875rem; font-weight: 600; cursor: pointer; }
 .secondary-button:hover { background: var(--accent-surface); }
 .secondary-button:active { background: var(--border); }
+.secondary-button.danger-button { border-color: #9b2525; color: #9b2525; max-width: 100%; white-space: normal; }
+.secondary-button.danger-button:enabled:hover { background: #f9e8e3; }
+.secondary-button.danger-button:enabled:active { background: #f0d3cb; }
+.secondary-button.danger-button:focus-visible { outline-color: #9b2525; }
 .completion-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
 .completion-toggle:enabled:hover { background: var(--accent-surface); }
 .completion-toggle:enabled:active { background: var(--border); }

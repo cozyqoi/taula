@@ -16,7 +16,7 @@ type State={schema:string;pid:number;users:Record<string,{id:string;cookie:strin
 const sql=new Client({connectionString:mainUrl});await sql.connect();
 const fingerprint=async()=>{
   const rows=[];
-  for(const name of ["User","Account","Peak","Route","Hike","HikeBooking","BookingEvent","RouteCompletion","GuideProfile","UploadAsset"])
+  for(const name of ["User","Account","Peak","Route","Hike","HikeBooking","BookingEvent","RouteCompletion","GuideProfile","UploadAsset","Equipment","RentalSettings","Rental","RentalItem","RentalEvent"])
     rows.push((await sql.query(`SELECT * FROM public."${name}" ORDER BY 1`)).rows);
   return createHash("sha256").update(JSON.stringify(rows)).digest("hex");
 };
@@ -113,11 +113,11 @@ if(process.argv.includes("cleanup")){
     await json(`/api/guide-profiles/${other.id}`,other.cookie,"PUT",{...otherProfile,status:"DRAFT"});check(!(await(await req(`/hikes/${state.hikeId}`)).text()).includes(`href="/guides/${other.id}"`),"unpublished profile is not linked from hike");await json(`/api/guide-profiles/${other.id}`,other.cookie,"PUT",otherProfile);
     // Exercise the actual Server Actions over HTTP, using the already open sessions.
     const manifest=JSON.parse(await readFile(".next/server/server-reference-manifest.json","utf8"));
-    async function roleAction(name:"assignGuide"|"makeTourist",cookie:string,userId:string,origin=base){
+    async function roleAction(name:"assignGuide"|"makeTourist"|"deleteGuideProfile",cookie:string,userId:string,origin=base){
       const entry=Object.entries(manifest.node).find(([,v])=>(v as {exportedName?:string}).exportedName===name);
       assert.ok(entry,`${name} is in the production manifest`);
       const form=new FormData();form.set("_1_userId",userId);form.set("0",JSON.stringify(["","$K1"]));
-      const response=await fetch(base+"/admin",{method:"POST",headers:{Origin:origin,Cookie:cookie,"Next-Action":entry[0]},body:form,redirect:"manual"});
+      const response=await fetch(base+(name==="deleteGuideProfile"?`/admin/guides/${userId}`:"/admin"),{method:"POST",headers:{Origin:origin,Cookie:cookie,"Next-Action":entry[0]},body:form,redirect:"manual"});
       return {status:response.status,text:await response.text()};
     }
     for(const action of ["assignGuide","makeTourist"] as const){
@@ -187,6 +187,81 @@ if(process.argv.includes("cleanup")){
     check((await roleAction("assignGuide",admin.cookie,other.id)).text.includes('"forbidden"'),"stale Admin session cannot assign roles");
     check((await roleAction("makeTourist",admin.cookie,guide.id)).text.includes('"forbidden"'),"stale Admin session cannot demote Guide");
     await db.user.update({where:{id:admin.id},data:{role:"Admin"}});
+    // Removal reuses the same demotion transaction and adds an enduring archive tombstone.
+    check((await roleAction("assignGuide",admin.cookie,other.id)).text.includes('"saved"'),"prepare guide profile removal");
+    await json(`/api/guide-profiles/${other.id}`,other.cookie,"PUT",otherProfile);
+    for(const [label,cookie] of [["guest",""],["tourist",tourist.cookie],["guide",guide.cookie],["owner",other.cookie]]){
+      check((await roleAction("deleteGuideProfile",cookie,other.id)).text.includes('"forbidden"'),`${label} cannot remove a guide profile`);
+    }
+    check((await roleAction("deleteGuideProfile",admin.cookie,admin.id)).text.includes('"roleInvalid"'),"profile removal cannot change Admin account");
+    check((await db.user.findUniqueOrThrow({where:{id:admin.id}})).role==="Admin","Admin role unchanged after attempted removal");
+    const crossRemove=await roleAction("deleteGuideProfile",admin.cookie,other.id,"https://untrusted.example");
+    check(crossRemove.status>=400,"cross-origin profile removal rejected");
+    await db.user.update({where:{id:admin.id},data:{role:"Tourist"}});
+    check((await roleAction("deleteGuideProfile",admin.cookie,other.id)).text.includes('"forbidden"'),"stale Admin session cannot remove profiles");
+    await db.user.update({where:{id:admin.id},data:{role:"Admin"}});
+    const removalHike=(await json("/api/hikes",other.cookie,"POST",hike)).id;
+    const removalBooking=await json(`/api/hikes/${removalHike}/bookings`,tourist.cookie,"POST",{action:"join"});
+    check((await roleAction("deleteGuideProfile",admin.cookie,other.id)).text.includes('"activeHikes"'),"pending request blocks profile removal");
+    await json(`/api/hikes/${removalHike}/bookings`,other.cookie,"POST",{action:"confirm",bookingId:removalBooking.id});
+    check((await roleAction("deleteGuideProfile",admin.cookie,other.id)).text.includes('"activeHikes"'),"confirmed request blocks profile removal");
+    check((await db.user.findUniqueOrThrow({where:{id:other.id}})).role==="Guide"&&(await db.guideProfile.findUniqueOrThrow({where:{userId:other.id}})).status==="PUBLISHED"&&(await db.hike.findUniqueOrThrow({where:{id:removalHike}})).status==="PUBLISHED","blocked removal rolls back every part of the action");
+    await json(`/api/hikes/${removalHike}`,admin.cookie,"PUT",{...hike,status:"CANCELLED"});
+    const openHike=(await json("/api/hikes",other.cookie,"POST",hike)).id;
+    const pastBooking=await db.hikeBooking.create({data:{hikeId:past.id,touristId:tourist.id,status:"CONFIRMED",priceKzt:12000,events:{create:[{status:"PENDING",actorId:tourist.id},{status:"CONFIRMED",actorId:other.id}]}}});
+    // Historical rental data of a former tourist must remain intact too.
+    const rental=await db.rental.create({data:{touristId:other.id,requestKey:randomUUID(),startsOn:new Date("2026-01-01"),returnsOn:new Date("2026-01-01"),days:1,status:"RETURNED",method:"PICKUP",recipientName:"ISOLATED TEST",phone:"+12025550123",fulfillment:{},deliveryFeeKzt:0,totalKzt:1000,
+      items:{create:{equipment:{create:{nameKk:"TEST",nameRu:"TEST",nameEn:"TEST",descriptionKk:"TEST",descriptionRu:"TEST",descriptionEn:"TEST",category:"OTHER",dailyPriceKzt:1000,quantity:1}},nameKk:"TEST",nameRu:"TEST",nameEn:"TEST",variant:"",dailyPriceKzt:1000,quantity:1,subtotalKzt:1000}},events:{create:{status:"RETURNED",actorId:admin.id}}},include:{items:true,events:true}});
+    const retainedAccounts=await db.account.findMany({where:{userId:other.id},orderBy:{id:"asc"}}),retainedSessions=await db.session.findMany({where:{userId:other.id},orderBy:{id:"asc"}});
+    const retainedBookings=await db.hikeBooking.findMany({where:{hike:{guideId:other.id}},include:{events:{orderBy:{id:"asc"}}},orderBy:{id:"asc"}});
+    const retainedProfile=await db.guideProfile.findUniqueOrThrow({where:{userId:other.id}});
+    const retainedHikes=await db.hike.findMany({where:{guideId:other.id},orderBy:{id:"asc"}});
+    const removalRace=await Promise.all([roleAction("deleteGuideProfile",admin.cookie,other.id),req("/api/hikes",other.cookie,"POST",hike),req(`/api/guide-profiles/${other.id}`,admin.cookie,"PUT",otherProfile)]);
+    check(removalRace[0].text.includes('"profileRemoved"'),"Admin removes profile while create/save requests are racing");
+    check([200,403].includes(removalRace[1].status),"concurrent guide creation succeeds before removal or loses access");
+    check([200,409].includes(removalRace[2].status),"concurrent admin profile save succeeds before archive or is rejected afterwards");
+    const archivedProfile=await db.guideProfile.findUniqueOrThrow({where:{userId:other.id}});
+    const {status:retainedStatus,updatedAt:retainedUpdated,...retainedContent}=retainedProfile;
+    const {status:archivedStatus,updatedAt:archivedUpdated,...archivedContent}=archivedProfile;
+    check(retainedStatus==="PUBLISHED"&&archivedStatus==="ARCHIVED"&&archivedUpdated>=retainedUpdated&&JSON.stringify(retainedContent)===JSON.stringify(archivedContent),"profile content, photo and contacts retained in archive");
+    check((await db.user.findUniqueOrThrow({where:{id:other.id}})).role==="Tourist","profile removal changes role to Tourist atomically");
+    check(JSON.stringify(await db.account.findMany({where:{userId:other.id},orderBy:{id:"asc"}}))===JSON.stringify(retainedAccounts),"profile removal preserves password and authentication accounts");
+    check(JSON.stringify(await db.session.findMany({where:{userId:other.id},orderBy:{id:"asc"}}))===JSON.stringify(retainedSessions),"profile removal preserves existing sessions");
+    check(JSON.stringify(await db.rental.findUniqueOrThrow({where:{id:rental.id},include:{items:true,events:true}}))===JSON.stringify(rental),"profile removal preserves rentals, items, payment and history");
+    check(JSON.stringify(await db.hikeBooking.findMany({where:{hike:{guideId:other.id}},include:{events:{orderBy:{id:"asc"}}},orderBy:{id:"asc"}}))===JSON.stringify(retainedBookings),"profile removal preserves past and cancelled requests and event history");
+    for(const previous of retainedHikes){const kept=await db.hike.findUniqueOrThrow({where:{id:previous.id}});check(kept.guideId===other.id&&(previous.startsAt>new Date()&&previous.status==="PUBLISHED"?kept.status==="DRAFT":kept.status===previous.status),"hike retains organiser and expected publication state");}
+    check((await db.hikeBooking.findUniqueOrThrow({where:{id:pastBooking.id}})).status==="CONFIRMED","past confirmed booking does not block removal and keeps its status");
+    check(await db.hike.count({where:{guideId:other.id,startsAt:{gt:new Date()},status:"PUBLISHED"}})===0,"all future booking is closed, including a concurrently created hike");
+    await json(`/api/hikes/${openHike}/bookings`,tourist.cookie,"POST",{action:"join"},409);
+    check((await json("/api/profile",other.cookie,"GET")).role==="Tourist","already open guide session sees Tourist immediately after removal");
+    await json("/api/hikes",other.cookie,"POST",hike,403);await json("/api/hikes",other.cookie,"GET",undefined,403);
+    await json(`/api/guide-profiles/${other.id}`,other.cookie,"PUT",otherProfile,403);await upload(other.id,other.cookie,bytes,403);
+    check(!await visible(other.id,otherProfile.publicName),"removed profile direct public URL unavailable");
+    check(!(await(await req("/admin/guides",admin.cookie)).text()).includes(`/admin/guides/${other.id}`),"archived profile excluded from ordinary admin list");
+    check(!(await json("/api/guides","","GET")).some((v:{userId:string})=>v.userId===other.id),"archived profile excluded from public catalogue");
+    check((await req(otherAsset.url)).status===404,"archived photo is not public");
+    check((await roleAction("assignGuide",admin.cookie,other.id)).text.includes('"saved"'),"Admin may reassign Guide after removal");
+    check((await db.guideProfile.findUniqueOrThrow({where:{userId:other.id}})).status==="ARCHIVED","reassignment leaves profile archived");
+    check(!(await(await req("/admin/guides",admin.cookie)).text()).includes(`/admin/guides/${other.id}`),"reassignment does not restore ordinary admin listing");
+    await json(`/api/guide-profiles/${other.id}`,other.cookie,"PUT",otherProfile,409);
+    await json(`/api/guide-profiles/${other.id}`,admin.cookie,"PUT",otherProfile,409);
+    check(!await visible(other.id,otherProfile.publicName),"reassignment and stale saves cannot restore public profile");
+    // Race the destructive action against a join on a separately republished retained hike.
+    await json(`/api/hikes/${openHike}`,other.cookie,"PUT",hike);
+    const removalJoinRace=await Promise.all([roleAction("deleteGuideProfile",admin.cookie,other.id),req(`/api/hikes/${openHike}/bookings`,tourist.cookie,"POST",{action:"join"})]);
+    const roleAfterRace=(await db.user.findUniqueOrThrow({where:{id:other.id}})).role;
+    check(roleAfterRace==="Tourist"?removalJoinRace[0].text.includes('"profileRemoved"')&&removalJoinRace[1].status===409:removalJoinRace[0].text.includes('"activeHikes"')&&removalJoinRace[1].ok,"concurrent booking and profile removal cannot create an open booking for a demoted guide");
+    if(roleAfterRace==="Guide"){await json(`/api/hikes/${openHike}`,admin.cookie,"PUT",{...hike,status:"CANCELLED"});check((await roleAction("deleteGuideProfile",admin.cookie,other.id)).text.includes('"profileRemoved"'),"removal succeeds after racing booking is cancelled");}
+    const unprofiled=await db.user.create({data:{id:randomUUID(),name:"ISOLATED no profile",email:randomUUID()+"@example.invalid",role:"Guide"}});
+    check((await(await req("/admin/guides",admin.cookie)).text()).includes(`/admin/guides/${unprofiled.id}`),"guide without profile remains visible before explicit removal");
+    check((await roleAction("deleteGuideProfile",admin.cookie,unprofiled.id)).text.includes('"profileRemoved"'),"Admin can remove an unfilled guide profile");
+    check((await db.guideProfile.findUniqueOrThrow({where:{userId:unprofiled.id}})).status==="ARCHIVED"&&(await db.user.findUniqueOrThrow({where:{id:unprofiled.id}})).role==="Tourist","unfilled profile receives archive tombstone and Tourist role");
+    const retainedTourist=await db.user.create({data:{id:randomUUID(),name:"ISOLATED demoted profile",email:randomUUID()+"@example.invalid",role:"Tourist",guideProfile:{create:{publicName:"ISOLATED demoted profile"}}}});
+    check((await roleAction("deleteGuideProfile",admin.cookie,retainedTourist.id)).text.includes('"profileRemoved"'),"Admin can archive an already demoted tourist's retained profile");
+    // Leave a valid published profile for the browser to test confirmation and removal itself.
+    const uiHike=(await json("/api/hikes",guide.cookie,"POST",hike)).id;
+    check((await db.guideProfile.findUniqueOrThrow({where:{userId:guide.id}})).status==="PUBLISHED","browser fixture remains an ordinary existing published profile");
+    state.hikeId=uiHike;
     check(await fingerprint()===state.publicFingerprint,"existing public accounts, hikes, requests and catalogue unchanged");
     await writeFile(marker,JSON.stringify(state));keep=true;
     console.log(`Completed ${checks} checks. Isolated fixtures retained on localhost:3001 for browser checks; run test:guides -- cleanup afterwards.`);

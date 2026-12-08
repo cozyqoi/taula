@@ -1,5 +1,9 @@
 export const guideDictionaries = {
   ru: {
+    deleteProfile:"Удалить профиль гида",deleteConfirm:"Удалить профиль гида «{name}»? Профиль будет удалён из каталога, пользователь станет туристом. Аккаунт, пароль, аренда, прошлые походы и история сохранятся. Запись на остальные будущие походы будет закрыта. Повторное назначение гидом не восстановит профиль автоматически.",
+    activeHikes:"Нельзя удалить профиль гида: есть предстоящие походы с активными заявками. Сначала отмените эти походы в разделе «Все походы».",
+    profileRemoved:"Профиль гида архивирован. Пользователь стал туристом, запись на будущие походы закрыта. Аккаунт и история сохранены.",
+    profileArchived:"Профиль архивирован. Повторное назначение гидом не восстанавливает его. Сохранение и публикация недоступны.",archived:"Архив",roleInvalid:"Пользователь не найден или это аккаунт Admin. Аккаунты Admin через это действие изменить нельзя.",forbidden:"Удалять профиль гида может только администратор.",
     title:"Гиды",intro:"Познакомьтесь с гидами, узнайте об их опыте и выберите подходящий поход.",
     profile:"Профиль гида",myProfile:"Мой публичный профиль",manage:"Профили гидов",publicName:"Публичное имя",
     search:"Имя гида",language:"Язык общения",languages:"Языки общения",all:"Все языки",find:"Найти",reset:"Сбросить фильтры",
@@ -20,6 +24,10 @@ export const guideDictionaries = {
     consentError:"Подтвердите, что указанные контакты можно опубликовать.",saved:"Профиль сохранён",busy:"Сохранение…",choose:"Выбрать гида"
   },
   kk: {
+    deleteProfile:"Гид профилін жою",deleteConfirm:"«{name}» гидінің профилін жою керек пе? Профиль каталогтан алынады, пайдаланушы турист болады. Аккаунт, құпиясөз, жалға алу, өткен жорықтар мен тарих сақталады. Басқа алдағы жорықтарға жазылу жабылады. Гид рөлі қайта берілсе де, профиль автоматты түрде қалпына келмейді.",
+    activeHikes:"Гид профилін жою мүмкін емес: алдағы жорықтарға белсенді өтінімдер бар. Алдымен «Барлық жорықтар» бөлімінде осы жорықтарды тоқтатыңыз.",
+    profileRemoved:"Гид профилі мұрағатталды. Пайдаланушы турист болды, алдағы жорықтарға жазылу жабылды. Аккаунт пен тарих сақталды.",
+    profileArchived:"Профиль мұрағатталған. Гид рөлін қайта беру оны қалпына келтірмейді. Сақтау және жариялау қолжетімсіз.",archived:"Мұрағат",roleInvalid:"Пайдаланушы табылмады немесе бұл Admin аккаунты. Бұл әрекет арқылы Admin аккаунтын өзгертуге болмайды.",forbidden:"Гид профилін тек әкімші жоя алады.",
     title:"Гидтер",intro:"Гидтермен танысып, тәжірибесі туралы біліңіз және қолайлы жорықты таңдаңыз.",
     profile:"Гид профилі",myProfile:"Менің ашық профилім",manage:"Гидтердің профильдері",publicName:"Ашық аты-жөні",
     search:"Гидтің аты",language:"Қарым-қатынас тілі",languages:"Қарым-қатынас тілдері",all:"Барлық тілдер",find:"Іздеу",reset:"Сүзгілерді тазалау",
@@ -40,6 +48,10 @@ export const guideDictionaries = {
     consentError:"Көрсетілген байланыстарды жариялауға болатынын растаңыз.",saved:"Профиль сақталды",busy:"Сақталуда…",choose:"Гид таңдау"
   },
   en: {
+    deleteProfile:"Delete guide profile",deleteConfirm:"Delete guide profile “{name}”? The profile will be removed from the catalogue and the user will become a tourist. The account, password, rentals, past hikes and history will be kept. Booking for their other future hikes will close. Reassigning the Guide role will not restore the profile automatically.",
+    activeHikes:"Cannot delete this guide profile: upcoming hikes have active requests. Cancel these hikes in All hikes first.",
+    profileRemoved:"Guide profile archived. The user is now a tourist and booking for future hikes is closed. The account and history have been kept.",
+    profileArchived:"This profile is archived. Reassigning the Guide role does not restore it. Saving and publishing are unavailable.",archived:"Archived",roleInvalid:"User not found or this is an Admin account. This action cannot change Admin accounts.",forbidden:"Only an administrator can delete a guide profile.",
     title:"Guides",intro:"Meet the guides, learn about their experience and choose a hike that suits you.",
     profile:"Guide profile",myProfile:"My public profile",manage:"Guide profiles",publicName:"Public name",
     search:"Guide name",language:"Communication language",languages:"Communication languages",all:"All languages",find:"Search",reset:"Reset filters",

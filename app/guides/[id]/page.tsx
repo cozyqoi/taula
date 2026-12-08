@@ -10,7 +10,7 @@ async function Guide({params}:{params:Promise<{id:string}>}) {
   const {id}=await params,actor=await currentUser();
   const privateAccess=actor?.role==="Admin"||actor?.role==="Guide"&&actor.id===id;
   const profile=await db.guideProfile.findFirst({where:{userId:id,...(!privateAccess?publishedGuide:{})},select:guideSelect});
-  if(!profile)notFound();
+  if(!profile||profile.status==="ARCHIVED")notFound();
   const isPublic=!!await db.guideProfile.findFirst({where:{userId:id,...publishedGuide},select:{userId:true}});
   if(!isPublic&&!privateAccess)notFound();
   const hikes=await db.hike.findMany({where:{...upcoming(),guideId:id},include:hikeInclude,orderBy:{startsAt:"asc"}});

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState,useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { deleteGuideProfile } from "../admin/actions";
 import { useLanguage } from "./language-provider";
 import { PhotoFields } from "./catalog-files";
 import { GuideProfileDetail } from "./guides-view";
@@ -10,26 +12,41 @@ import { catalogDictionaries } from "../catalog-dictionaries";
 import { hikeDictionaries } from "../hike-dictionaries";
 import { guideLanguages,guideTextFields,type GuideProfileItem } from "@/lib/guide-shared";
 
-export function GuideProfileEditor({profile,canPublish,admin=false}:{profile:GuideProfileItem;canPublish:boolean;admin?:boolean}) {
+export function GuideProfileEditor({profile,canPublish,admin=false,accountName=""}:{profile:GuideProfileItem;canPublish:boolean;admin?:boolean;accountName?:string}) {
   const {locale}=useLanguage(),t=guideDictionaries[locale];
+  const router=useRouter(),[removing,startRemoval]=useTransition(),[deleteError,setDeleteError]=useState("");
   const [draft,setDraft]=useState(profile),[preview,setPreview]=useState(false),[uploading,setUploading]=useState(false),[photoError,setPhotoError]=useState("");
   const [consent,setConsent]=useState(!!(profile.phone||profile.whatsapp||profile.telegram));
-  const {busy,message,run}=useHikeAction();
-  const error=photoError||message;
+  const {busy:actionBusy,message,run}=useHikeAction();
+  const archived=draft.status==="ARCHIVED",busy=actionBusy||removing||archived;
+  const error=deleteError||photoError||message;
   const errorKey=error==="contacts"?"contactsError":error==="contactsConsent"?"consentError":error;
   const feedback=(t as Record<string,string>)[errorKey]||(catalogDictionaries[locale] as Record<string,string>)[errorKey]||(hikeDictionaries[locale] as Record<string,string>)[errorKey];
   function set(key:string,value:string) {setDraft(prev=>({...prev,[key]:value}));}
   function save(status:"DRAFT"|"PUBLISHED") {
-    setPhotoError("");void run(async()=>{
+    setDeleteError("");setPhotoError("");void run(async()=>{
       const result=await hikeRequest(`/api/guide-profiles/${profile.userId}`,"PUT",{...draft,status,contactsPublic:consent});
       setDraft(result);
+    });
+  }
+  function removeProfile(){
+    if(busy||uploading||!admin||!window.confirm(t.deleteConfirm.replace("{name}",profile.publicName||accountName||t.profile)))return;
+    setDeleteError("");setPhotoError("");
+    startRemoval(async()=>{
+      try{
+        const data=new FormData();data.set("userId",profile.userId);
+        const result=await deleteGuideProfile("",data);
+        if(result!=="profileRemoved"){setDeleteError(result);return;}
+        router.replace("/admin/guides?notice=profileRemoved");router.refresh();
+      }catch{setDeleteError("unavailable");}
     });
   }
   return <main id="main" className="shell py-16 lg:py-24">
     {admin&&<Link className="nav-link mb-6 inline-block" href="/admin/guides">← {t.backManage}</Link>}
     <h1 className="text-4xl font-semibold tracking-tight">{admin?t.profile:t.myProfile}</h1>
-    <p className="mt-4 text-sm font-semibold">{draft.status==="PUBLISHED"?t.published:t.draft}</p>
-    {!canPublish&&<p className="notice mt-6">{t.guideRole}</p>}
+    <p className="mt-4 text-sm font-semibold">{archived?t.archived:draft.status==="PUBLISHED"?t.published:t.draft}</p>
+    {archived&&<p className="notice mt-6">{t.profileArchived}</p>}
+    {!canPublish&&!archived&&<p className="notice mt-6">{t.guideRole}</p>}
     <p className="notice my-8 max-w-3xl">{t.requirements}</p>
     <div className="mb-8 flex flex-wrap gap-4"><button className="secondary-button" type="button" onClick={()=>setPreview(!preview)}>{preview?t.edit:t.preview}</button>{draft.status==="PUBLISHED"&&<Link className="nav-link py-4 text-sm" href={`/guides/${profile.userId}`}>{t.profile} ↗</Link>}</div>
     {preview?<GuideProfileDetail profile={draft} embedded preview/>:<form className="grid min-w-0 gap-8" onSubmit={e=>{e.preventDefault();save(draft.status==="PUBLISHED"?"PUBLISHED":"DRAFT");}}>
@@ -43,12 +60,12 @@ export function GuideProfileEditor({profile,canPublish,admin=false}:{profile:Gui
         <div className="grid min-w-0 gap-5 md:grid-cols-3">{(["phone","whatsapp","telegram"] as const).map(field=><label key={field} className="field-label">{t[field]}<input type={field==="telegram"?"text":"tel"} autoComplete="off" maxLength={40} value={draft[field]} onChange={e=>set(field,e.target.value)}/></label>)}</div>
         <p className="mt-4 text-sm text-[var(--muted)]">{t.phoneHint}</p><label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-relaxed"><input className="mt-1" type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>{t.contactsConsent}</label>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-4"><button className="primary-button" disabled={busy||uploading}>{busy?t.busy:t.save}</button><button className="secondary-button" type="button" disabled={busy||uploading||!canPublish&&draft.status!=="PUBLISHED"} onClick={()=>save(draft.status==="PUBLISHED"?"DRAFT":"PUBLISHED")}>{draft.status==="PUBLISHED"?t.unpublish:t.publish}</button></div>
+      <div className="guide-profile-actions flex flex-wrap items-center gap-4"><button className="primary-button" disabled={busy||uploading}>{actionBusy?t.busy:t.save}</button><button className="secondary-button" type="button" disabled={busy||uploading||!canPublish&&draft.status!=="PUBLISHED"} onClick={()=>save(draft.status==="PUBLISHED"?"DRAFT":"PUBLISHED")}>{draft.status==="PUBLISHED"?t.unpublish:t.publish}</button>{admin&&!archived&&<button className="secondary-button danger-button" type="button" disabled={busy||uploading} onClick={removeProfile}>{removing?t.busy:t.deleteProfile}</button>}</div>
     </form>}
     {error&&<p role={error==="saved"?"status":"alert"} className="notice mt-6">{feedback||hikeDictionaries[locale].unavailable}</p>}
   </main>;
 }
-export function GuideProfilesAdmin({items}:{items:{id:string;name:string;role:string;guideProfile:{publicName:string;status:string}|null}[]}) {
+export function GuideProfilesAdmin({items,notice}:{items:{id:string;name:string;role:string;guideProfile:{publicName:string;status:string}|null}[];notice?:string}) {
   const {locale}=useLanguage(),t=guideDictionaries[locale];
-  return <main id="main" className="shell py-16 lg:py-24"><h1 className="mb-8 text-4xl font-semibold tracking-tight">{t.manage}</h1>{items.length?<div className="grid gap-6 md:grid-cols-2">{items.map(u=><article key={u.id} className="auth-card min-w-0"><h2 className="break-words text-xl font-semibold">{u.guideProfile?.publicName||u.name}</h2><p className="mt-3">{u.guideProfile?.status==="PUBLISHED"?t.published:t.draft}</p>{u.role!=="Guide"&&<p className="notice mt-4">{t.guideRole}</p>}<Link className="secondary-button mt-5" href={`/admin/guides/${u.id}`}>{t.edit}</Link></article>)}</div>:<p className="notice">{t.empty}</p>}</main>;
+  return <main id="main" className="shell py-16 lg:py-24"><h1 className="mb-8 text-4xl font-semibold tracking-tight">{t.manage}</h1>{notice==="profileRemoved"&&<p role="status" className="notice mb-8">{t.profileRemoved}</p>}{items.length?<div className="grid gap-6 md:grid-cols-2">{items.map(u=><article key={u.id} className="auth-card min-w-0"><h2 className="break-words text-xl font-semibold">{u.guideProfile?.publicName||u.name}</h2><p className="mt-3">{u.guideProfile?.status==="PUBLISHED"?t.published:t.draft}</p>{u.role!=="Guide"&&<p className="notice mt-4">{t.guideRole}</p>}<Link className="secondary-button mt-5" href={`/admin/guides/${u.id}`}>{t.edit}</Link></article>)}</div>:<p className="notice">{t.empty}</p>}</main>;
 }

@@ -58,6 +58,8 @@ export async function saveGuideProfile(actor:Actor,userId:string,raw:Record<stri
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const user=await tx.user.findUniqueOrThrow({where:{id:userId},select:{role:true}});
     if(actor.role!=="Admin"&&user.role!=="Guide")throw new HikeError("forbidden",403);
+    // A save queued in another open editor must never undo profile removal.
+    if((await tx.guideProfile.findUnique({where:{userId},select:{status:true}}))?.status==="ARCHIVED")throw new HikeError("profileArchived",409);
     if(raw.status==="PUBLISHED"&&user.role!=="Guide")throw new HikeError("guideRole",409);
     const data={publicName,...texts,languages,phone,whatsapp,telegram,photoAssetId:photo?.assetId??null,
       photo:photo?(photo as Prisma.InputJsonValue):Prisma.DbNull,status:raw.status as "DRAFT"|"PUBLISHED"};
