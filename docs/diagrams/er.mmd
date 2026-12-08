@@ -196,6 +196,78 @@ erDiagram
         DateTime createdAt
         DateTime updatedAt
     }
+    Equipment {
+        String id PK
+        String nameKk
+        String nameRu
+        String nameEn
+        String descriptionKk
+        String descriptionRu
+        String descriptionEn
+        String category
+        String variant
+        Json photos
+        Int dailyPriceKzt
+        Int quantity
+        PublicationStatus status
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    RentalSettings {
+        String id PK
+        String pickupAddressKk
+        String pickupAddressRu
+        String pickupAddressEn
+        String pickupInstructionKk
+        String pickupInstructionRu
+        String pickupInstructionEn
+        Boolean deliveryEnabled
+        String deliveryZoneKk
+        String deliveryZoneRu
+        String deliveryZoneEn
+        Int deliveryFeeKzt "nullable"
+        DateTime updatedAt
+    }
+    Rental {
+        String id PK
+        String touristId FK
+        String requestKey
+        DateTime startsOn
+        DateTime returnsOn
+        Int days
+        RentalStatus status
+        PaymentStatus paymentStatus
+        FulfillmentMethod method
+        String recipientName
+        String phone
+        String address
+        String comment
+        String desiredTime
+        Json fulfillment
+        Int deliveryFeeKzt
+        Int totalKzt
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    RentalItem {
+        String id PK
+        String rentalId FK
+        String equipmentId FK
+        String nameKk
+        String nameRu
+        String nameEn
+        String variant
+        Int dailyPriceKzt
+        Int quantity
+        Int subtotalKzt
+    }
+    RentalEvent {
+        String id PK
+        String rentalId FK
+        RentalStatus status
+        String actorId
+        DateTime createdAt
+    }
     User ||--o{ Session : "userId"
     User ||--o{ Account : "userId"
     Peak |o--o{ Route : "peakId"
@@ -212,3 +284,7 @@ erDiagram
     Route ||--o{ RouteCompletion : "routeId"
     User ||--o| GuideProfile : "userId"
     UploadAsset |o--o{ GuideProfile : "photoAssetId"
+    User ||--o{ Rental : "touristId"
+    Rental ||--o{ RentalItem : "rentalId"
+    Equipment ||--o{ RentalItem : "equipmentId"
+    Rental ||--o{ RentalEvent : "rentalId"

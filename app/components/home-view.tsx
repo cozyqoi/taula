@@ -38,9 +38,10 @@ export default function HomeView({year}:{year:number}) {
       <section id="possibilities" aria-label={t.featuresLabel} className="shell py-16 lg:py-20">
         <div className="grid gap-10 md:grid-cols-3 md:gap-8">
           {t.features.map((feature,i)=><article key={sections[i]} id={sections[i]} className="feature-card scroll-mt-8 rounded-2xl border border-[var(--border)] p-6">
-            <div className="mb-8 flex items-center justify-between gap-2"><span className="feature-number">0{i+1}</span>{i===1&&<span className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)]">{t.future}</span>}</div>
+            <div className="mb-8 flex items-center justify-between gap-2"><span className="feature-number">0{i+1}</span></div>
             <h3 className="mb-3 text-xl font-semibold tracking-tight">{feature.title}</h3><p className="text-sm leading-7 text-[var(--muted)]">{feature.text}</p>
             {i===0&&<Link className="nav-link mt-5 inline-block py-3 text-sm font-semibold underline" href="/routes">{t.nav[0]}</Link>}
+            {i===1&&<Link className="nav-link mt-5 inline-block py-3 text-sm font-semibold underline" href="/equipment">{{kk:"Жабдық таңдау",ru:"Выбрать снаряжение",en:"Choose equipment"}[locale]}</Link>}
             {i===2&&<Link className="nav-link mt-5 inline-block py-3 text-sm font-semibold underline" href="/guides">{t.chooseGuide}</Link>}
           </article>)}
         </div>

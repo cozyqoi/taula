@@ -1,2 +1,2 @@
 import { AuthForm } from "../components/auth-form";
-export default function Register() { return <AuthForm mode="register"/>; }
+export default async function Register({searchParams}:{searchParams:Promise<{returnTo?:string}>}) { const {returnTo}=await searchParams;return <AuthForm mode="register" returnTo={returnTo}/>; }

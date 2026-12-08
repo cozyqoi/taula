@@ -23,7 +23,8 @@
     "demo:local": "tsx scripts/prepare-local-demo.ts",
     "check:local-demo": "tsx scripts/check-local-demo.ts",
     "test:hikes": "tsx scripts/hikes-smoke.ts",
-    "test:guides": "tsx scripts/guide-profiles-smoke.ts"
+    "test:guides": "tsx scripts/guide-profiles-smoke.ts",
+    "test:rentals": "tsx scripts/rentals-smoke.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

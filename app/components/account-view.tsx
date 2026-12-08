@@ -2,6 +2,7 @@
 import { GuideProfileLink } from "./guides-view";
 import { HikesLink } from "./hikes-view";
 import { AdminSectionLinks } from "./admin-section-links";
+import { RentalLinks } from "./equipment-view";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLanguage } from "./language-provider";
@@ -22,5 +23,5 @@ return <main id="main" className="shell py-16 lg:py-24">
 {user.role==="Guide" && mode!=="guide" && <Link className="primary-button" href="/guide">{t.guide}</Link>}
 {mode==="guide" && <Link className="primary-button" href="/account">{t.account}</Link>}
 <Link className="nav-link py-4 text-sm font-semibold" href="/">{t.home} ↗</Link>
-</div>{user.role==="Admin"?<AdminSectionLinks/>:user.role==="Guide"&&<><HikesLink/><GuideProfileLink/></>} {children}</main>;
+</div>{user.role==="Tourist"&&<RentalLinks/>}{user.role==="Admin"?<AdminSectionLinks/>:user.role==="Guide"&&<><HikesLink/><GuideProfileLink/></>} {children}</main>;
 }

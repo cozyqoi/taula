@@ -9,6 +9,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
     ?!!await db.route.findFirst({where:{gpxAssetId:id,status:"PUBLISHED"},select:{id:true}})
     :!!(await db.route.findFirst({where:{status:"PUBLISHED",photos:{array_contains:[{assetId:id}]}},select:{id:true}})??await db.peak.findFirst({where:{status:"PUBLISHED",photos:{array_contains:[{assetId:id}]}},select:{id:true}}));
   if(!published&&asset.kind==="PHOTO")published=!!await db.guideProfile.findFirst({where:{photoAssetId:id,status:"PUBLISHED",user:{role:"Guide"}},select:{userId:true}});
+  if(!published&&asset.kind==="PHOTO")published=!!await db.equipment.findFirst({where:{status:"PUBLISHED",photos:{array_contains:[{assetId:id}]}},select:{id:true}});
   if(!published){
     const actor=await currentUser();
     const ownPhoto=actor?.role==="Guide"&&asset.kind==="PHOTO"&&(asset.uploadedById===actor.id||!!await db.guideProfile.findFirst({where:{userId:actor.id,photoAssetId:id},select:{userId:true}}));

@@ -35,7 +35,14 @@ rectangle "TAULA — implemented features" {
   usecase "Manage all hikes and their requests" as AllHikes
   usecase "Mark a published route as completed,\nchange date or remove private mark" as Completed
   usecase "View own completed routes\nand filter catalogue by completion" as CompletedList
-  usecase "List users and\npromote Tourist to Guide" as Roles
+  usecase "List users, promote Tourist to Guide\nand return Guide to Tourist safely" as Roles
+  usecase "Browse equipment, search translated names\nand filter by category and daily price" as Equipment
+  usecase "Choose quantities and shared rental dates,\nkeep cart between pages" as Cart
+  usecase "Request rental with pickup or delivery,\nview server-calculated inclusive-day total" as Rent
+  usecase "View own rental orders and history,\ncancel before rental start" as OwnRentals
+  usecase "Manage equipment, stock, photos, publication\nand archive; delete only without rental history" as EquipmentCRUD
+  usecase "Configure pickup address and instructions,\ndelivery zone, enablement and fee" as RentalSettings
+  usecase "Confirm all items atomically, reject or cancel,\nrecord equipment issue and return" as RentalOrders
   usecase "Create, view and edit\npeaks and routes" as CRUD
   usecase "Publish, unpublish\nand archive catalogue records" as Publish
   usecase "Delete catalogue record\nwithout dependencies (confirmed)" as Delete
@@ -77,4 +84,11 @@ Administrator -- Photos
 Administrator -- GPX
 Administrator -- Collections
 Guest -- Download
+Guest -- Equipment
+Guest -- Cart
+Tourist -- Rent
+Tourist -- OwnRentals
+Administrator -- EquipmentCRUD
+Administrator -- RentalSettings
+Administrator -- RentalOrders
 @enduml
