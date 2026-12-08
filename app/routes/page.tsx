@@ -9,7 +9,7 @@ import { routeInclude,publicRoute } from "@/lib/catalog-includes";
 async function Routes({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const params=await searchParams;const filters={q:typeof params.q==="string"?params.q:"",difficulty:typeof params.difficulty==="string"?params.difficulty:"",collection:typeof params.collection==="string"?params.collection:""};
   const actor=await currentUser();
-  const completed=params.completed==="1";
+  const completed=actor?.role==="Tourist"&&params.completed==="1";
   const completions=actor?.role==="Tourist"?await db.routeCompletion.findMany({where:{touristId:actor.id},select:{routeId:true}}):[];
   const items=await db.route.findMany({where:{...publicRouteWhere(new URLSearchParams(filters)),...(completed?{id:{in:completions.map(c=>c.routeId)}}:{})},orderBy:{nameEn:"asc"},include:routeInclude});
   const collections=await db.collection.findMany({orderBy:{createdAt:"asc"}});

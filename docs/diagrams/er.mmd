@@ -174,6 +174,28 @@ erDiagram
         DateTime createdAt
         DateTime updatedAt
     }
+    GuideProfile {
+        String userId PK,FK
+        String publicName
+        String descriptionKk
+        String descriptionRu
+        String descriptionEn
+        String experienceKk
+        String experienceRu
+        String experienceEn
+        String specializationKk
+        String specializationRu
+        String specializationEn
+        String languages
+        String phone
+        String whatsapp
+        String telegram
+        String photoAssetId FK "nullable"
+        Json photo "nullable"
+        PublicationStatus status
+        DateTime createdAt
+        DateTime updatedAt
+    }
     User ||--o{ Session : "userId"
     User ||--o{ Account : "userId"
     Peak |o--o{ Route : "peakId"
@@ -188,3 +210,5 @@ erDiagram
     HikeBooking ||--o{ BookingEvent : "bookingId"
     User ||--o{ RouteCompletion : "touristId"
     Route ||--o{ RouteCompletion : "routeId"
+    User ||--o| GuideProfile : "userId"
+    UploadAsset |o--o{ GuideProfile : "photoAssetId"

@@ -3,7 +3,7 @@ import "./globals.css";
 import { LanguageProvider } from "./components/language-provider";
 import { Header } from "./components/header";
 export const metadata: Metadata = {
-  title: "TAULA — TAULA LAULA",
+  title: "TAULA",
   description: "TAULA — твой путь в горы начинается здесь. Алматы и окрестности.",
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

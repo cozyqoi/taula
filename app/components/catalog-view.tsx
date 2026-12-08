@@ -36,15 +36,25 @@ export function RouteCards({items,completedIds=[]}:{items:CatalogItem[];complete
 }
 export function CatalogView({items,filters,collections,completedIds=[],tourist=false}:{items:CatalogItem[];filters:{q:string;difficulty:string;collection:string;completed?:string};collections:CollectionItem[];completedIds?:string[];tourist?:boolean}) {
   const {locale}=useLanguage(),t=catalogDictionaries[locale];const router=useRouter();const [pending,startTransition]=useTransition();
+  const onlyCompleted=tourist&&filters.completed==="1";
+  function search(form:HTMLFormElement,completed=onlyCompleted) {
+    const query=new URLSearchParams();
+    for(const [key,value] of new FormData(form))if(String(value).trim())query.set(key,String(value));
+    if(completed)query.set("completed","1");else query.delete("completed");
+    startTransition(()=>router.push("/routes"+(query.size?"?"+query:""),{scroll:false}));
+  }
   return <main id="main" className="shell py-16 lg:py-24"><p className="eyebrow mb-4">TAULA / {t.routes}</p><h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.catalog}</h1><p className="mt-5 max-w-2xl leading-relaxed text-[var(--muted)]">{t.intro}</p>
-    <form className="auth-card my-10 grid items-end gap-5 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]" onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget);const query=new URLSearchParams();for(const [key,value]of data)if(String(value).trim())query.set(key,String(value));startTransition(()=>router.push("/routes?"+query));}}>
+    <form className="auth-card my-10 grid items-end gap-5 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]" onSubmit={event=>{event.preventDefault();search(event.currentTarget);}}>
       <label className="field-label md:col-span-2 lg:col-span-1">{t.search}<input name="q" type="search" maxLength={200} defaultValue={filters.q}/></label>
       <label className="field-label">{t.difficulty}<select name="difficulty" defaultValue={filters.difficulty}><option value="">{t.all}</option>{difficulties.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label>
       <label className="field-label">{t.collection}<select name="collection" defaultValue={filters.collection}><option value="">{t.all}</option>{collections.map(c=><option key={c.id} value={c.slug}>{collectionName(c,locale)}</option>)}</select></label>
-      {tourist&&<label className="field-label">{hikeDictionaries[locale].completedRoutes}<select name="completed" defaultValue={filters.completed??""}><option value="">{hikeDictionaries[locale].all}</option><option value="1">{hikeDictionaries[locale].completedFilter}</option></select></label>}
-      <div className="flex flex-wrap items-center gap-5 md:col-span-2"><button disabled={pending} className="primary-button">{pending?t.loading:t.searchButton}</button><Link href="/routes" className="nav-link text-sm" onClick={event=>{const form=event.currentTarget.closest("form");form?.reset();}}>{t.reset}</Link></div>
+      <div className="flex flex-wrap items-center gap-4 md:col-span-2 lg:col-span-3">
+        <button disabled={pending} className="primary-button">{pending?t.loading:t.searchButton}</button>
+        <Link href="/routes" className="nav-link py-3 text-sm" onClick={event=>{event.currentTarget.closest("form")?.reset();}}>{t.reset}</Link>
+        {tourist&&<button type="button" className="completion-toggle" aria-pressed={onlyCompleted} disabled={pending} onClick={event=>{const form=event.currentTarget.form;if(form)search(form,!onlyCompleted);}}><span aria-hidden="true">✓</span> {t.onlyCompleted}</button>}
+      </div>
     </form>
-    <div aria-busy={pending}>{items.length?<RouteCards items={items} completedIds={completedIds}/>:<p role="status" className="notice">{filters.collection?t.collectionEmpty:t.empty}</p>}</div>
+    <div aria-busy={pending}>{items.length?<RouteCards items={items} completedIds={completedIds}/>:<p role="status" className="notice">{onlyCompleted?t.completedEmpty:filters.collection?t.collectionEmpty:t.empty}</p>}</div>
   </main>;
 }
 export function CatalogDetail({item,kind,related=[],preview=false}:{item:CatalogItem;kind:"peaks"|"routes";related?:CatalogItem[];preview?:boolean}) {

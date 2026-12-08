@@ -18,13 +18,17 @@ rectangle "TAULA — implemented features" {
   usecase "Sign in" as Login
   usecase "Browse published routes" as Browse
   usecase "Search routes across three languages\nand filter by difficulty / collection" as Search
-  usecase "View a published route\nand its information sources" as Route
+  usecase "View a published route\nand its photo credits" as Route
   usecase "View a published peak\nand its published routes" as Peak
   usecase "Switch interface language\n(kk / ru / en)" as Language
   usecase "View own account profile" as Profile
   usecase "Sign out" as Logout
   usecase "View Guide dashboard\nand own hikes" as Dashboard
   usecase "Browse upcoming guided hikes\nand view hike details" as Hikes
+  usecase "Browse published guide profiles,\nsearch by name and communication language" as Guides
+  usecase "View guide experience, public contacts\nand upcoming published hikes" as GuideProfile
+  usecase "Edit and preview own guide profile,\nupload real photo, publish or unpublish" as OwnGuideProfile
+  usecase "Manage all guide profiles" as AllGuideProfiles
   usecase "Create, edit, publish, cancel\nand complete own hikes" as ManageHikes
   usecase "Request one place / cancel own request\nand view own request history" as Booking
   usecase "Confirm participation or reject\npending requests on own hikes" as Requests
@@ -51,6 +55,10 @@ Tourist -- Profile
 Tourist -- Logout
 Guide -- Dashboard
 Guest -- Hikes
+Guest -- Guides
+Guest -- GuideProfile
+Guide -- OwnGuideProfile
+Administrator -- AllGuideProfiles
 Tourist -- Booking
 Tourist -- Completed
 Tourist -- CompletedList

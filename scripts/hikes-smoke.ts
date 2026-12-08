@@ -63,7 +63,7 @@ try{
       const r=await req(path,guide,"PUT",{...body,status:"PUBLISHED",...patch});check(r.status===409||r.status===422,"invalid publication blocked");
     }
     const published={...body,status:"PUBLISHED"};await json(path,guide,"PUT",published);state.body=published;
-    check((await (await req("/guides")).text()).includes(id),"published upcoming hike on guides page");
+    check(await db.guideProfile.count({where:{userId:state.users[0]}})===0,"creating a hike does not create or publish a guide profile");
     check((await (await req(`/routes/${route.slug}`)).text()).includes(id),"published hike on route page");
     const race=await Promise.all([req(path+"/bookings",tourist,"POST",{action:"join"}),req(path+"/bookings",otherTourist,"POST",{action:"join"})]);
     check(race.filter(r=>r.status===200).length===1&&race.filter(r=>r.status===409).length===1,"parallel requests for last place never overbook");

@@ -11,7 +11,7 @@ export async function hikeApi(request:Request,run:(actor:NonNullable<Awaited<Ret
       body=JSON.parse(text);if(!body||Array.isArray(body)||typeof body!=="object")throw new HikeError("invalid");
     }
     const result=await run(actor,body);
-    if(request.method!=="GET")for(const path of ["/guides","/hikes","/guide","/account","/routes"])revalidatePath(path,"layout");
+    if(request.method!=="GET")for(const path of ["/guides","/hikes","/guide","/account","/routes","/admin/guides"])revalidatePath(path,"layout");
     return Response.json(result,{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){
     if(error instanceof HikeError)return Response.json({code:error.code},{status:error.status});

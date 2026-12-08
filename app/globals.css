@@ -55,6 +55,12 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foregrou
 .secondary-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--foreground); border-radius: 8px; padding: 14px 20px; font-size: .875rem; font-weight: 600; cursor: pointer; }
 .secondary-button:hover { background: var(--accent-surface); }
 .secondary-button:active { background: var(--border); }
+.completion-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.completion-toggle:enabled:hover { background: var(--accent-surface); }
+.completion-toggle:enabled:active { background: var(--border); }
+.completion-toggle[aria-pressed="true"] { border-color: var(--foreground); background: var(--foreground); color: var(--on-primary); }
+.completion-toggle[aria-pressed="true"]:enabled:hover { background: var(--primary-hover); }
+.completion-toggle[aria-pressed="true"]:enabled:active { background: var(--primary-active); }
 dialog { width: calc(100% - 2rem); }
 dialog::backdrop { background: #17324d99; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { outline: 2px solid #9b3524; }

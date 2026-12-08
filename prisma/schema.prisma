@@ -28,6 +28,7 @@ model User {
   hikes Hike[]
   bookings HikeBooking[]
   completions RouteCompletion[]
+  guideProfile GuideProfile?
 }
 
 model Session {
@@ -175,6 +176,7 @@ model UploadAsset {
   uploadedById String
   uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
   gpxRoute Route?
+  guideProfiles GuideProfile[]
   createdAt DateTime @default(now())
   @@index([uploadedById])
 }
@@ -289,4 +291,31 @@ model RouteCompletion {
   updatedAt DateTime @updatedAt
   @@unique([touristId, routeId])
   @@index([routeId])
+}
+
+model GuideProfile {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  publicName String @default("")
+  descriptionKk String @default("")
+  descriptionRu String @default("")
+  descriptionEn String @default("")
+  experienceKk String @default("")
+  experienceRu String @default("")
+  experienceEn String @default("")
+  specializationKk String @default("")
+  specializationRu String @default("")
+  specializationEn String @default("")
+  languages String[] @default([])
+  phone String @default("")
+  whatsapp String @default("")
+  telegram String @default("")
+  photoAssetId String?
+  photoAsset UploadAsset? @relation(fields: [photoAssetId], references: [id], onDelete: Restrict)
+  photo Json?
+  status PublicationStatus @default(DRAFT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, publicName])
+  @@index([photoAssetId])
 }

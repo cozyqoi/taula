@@ -7,7 +7,7 @@ export type HikeTexts = Record<`${typeof textFields[number]}${typeof suffixes[nu
 export type HikeItem = HikeTexts & {
   id:string; routeId:string; guideId:string; startsAt:string; priceKzt:number; capacity:number;
   status:typeof hikeStatuses[number]; remaining:number; termsLocked:boolean;
-  guide:{id:string;name:string};
+  guide:{id:string;name:string;profileHref?:string|null};
   route:{id:string;slug:string;nameKk:string;nameRu:string;nameEn:string;photos:unknown};
 };
 export type BookingItem = {id:string;status:string;priceKzt:number;paymentStatus:string;hike:HikeItem;tourist?:{name:string;email:string};events:{status:string;createdAt:string}[]};

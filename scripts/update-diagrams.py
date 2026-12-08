@@ -23,7 +23,7 @@ for model, body in models.items():
         if typ in models:
             if "@relation" in attrs:
                 fk = re.search(r"fields:\s*\[(\w+)\]", attrs).group(1)
-                unique = re.search(rf"\b{fk}\s+[^\n]*@unique",body) is not None
+                unique = re.search(rf"\b{fk}\s+[^\n]*@(?:unique|id)\b",body) is not None
                 right = "o|" if unique else "o{"
                 relations.append(f'    {typ} {"|o" if suffix == "?" else "||"}--{right} {model} : "{fk}"')
             continue

@@ -6,14 +6,15 @@ export type Actor={id:string;role:Role};
 export class HikeError extends Error {
   constructor(public code:string,public status=422){super(code);}
 }
-export const hikeInclude={guide:{select:{id:true,name:true}},route:{select:{id:true,slug:true,nameKk:true,nameRu:true,nameEn:true,photos:true}},bookings:{select:{id:true},take:1},_count:{select:{bookings:{where:{status:{in:[...activeBookingStatuses]}}}}}} satisfies Prisma.HikeInclude;
-export const upcomingWhere={status:"PUBLISHED",startsAt:{gt:new Date()},route:{status:"PUBLISHED"}} satisfies Prisma.HikeWhereInput;
+export const hikeInclude={guide:{select:{id:true,name:true,role:true,guideProfile:{select:{publicName:true,status:true}}}},route:{select:{id:true,slug:true,nameKk:true,nameRu:true,nameEn:true,photos:true}},bookings:{select:{id:true},take:1},_count:{select:{bookings:{where:{status:{in:[...activeBookingStatuses]}}}}}} satisfies Prisma.HikeInclude;
+export const upcomingWhere={status:"PUBLISHED",startsAt:{gt:new Date()},route:{status:"PUBLISHED"},guide:{role:"Guide"}} satisfies Prisma.HikeWhereInput;
 export function upcoming(routeId?:string):Prisma.HikeWhereInput {
   return {...upcomingWhere,startsAt:{gt:new Date()},...(routeId?{routeId}:{})};
 }
 export function hikeDTO(hike:Prisma.HikeGetPayload<{include:typeof hikeInclude}>) {
-  const {_count,bookings,...rest}=hike;
-  return {...rest,termsLocked:bookings.length>0,remaining:Math.max(0,hike.capacity-_count.bookings)};
+  const {_count,bookings,guide,...rest}=hike;
+  const profile=guide.role==="Guide"&&guide.guideProfile?.status==="PUBLISHED"?guide.guideProfile:null;
+  return {...rest,guide:{id:guide.id,name:profile?.publicName||guide.name,profileHref:profile?`/guides/${guide.id}`:null},termsLocked:bookings.length>0,remaining:Math.max(0,hike.capacity-_count.bookings)};
 }
 export function manages(actor:Actor,hike:{guideId:string}) {
   return actor.role==="Admin" || actor.role==="Guide"&&hike.guideId===actor.id;
@@ -43,8 +44,14 @@ export async function saveHike(actor:Actor,raw:Record<string,unknown>,id?:string
   if(id ? !["Guide","Admin"].includes(actor.role) : actor.role!=="Guide")throw new HikeError("forbidden",403);
   const data=validateHike(raw);
   return db.$transaction(async tx=>{
+    // Use the same user-before-hike lock order as role changes. A request started
+    // by a guide before demotion must not create or republish a hike afterwards.
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${actor.id} FOR UPDATE`;
+    const current=await tx.user.findUnique({where:{id:actor.id},select:{role:true}});
+    if(!current || current.role!==actor.role)throw new HikeError("forbidden",403);
     const old=id?await lockHike(tx,id):null;
     if(old&&!manages(actor,old))throw new HikeError("forbidden",403);
+    if(data.status==="PUBLISHED"&&old&&!await tx.user.findFirst({where:{id:old.guideId,role:"Guide"}}))throw new HikeError("forbidden",403);
     if(old&&(old.status==="CANCELLED"||old.status==="COMPLETED")&&data.status!==old.status)throw new HikeError("closed",409);
     if(!old&&!["DRAFT","PUBLISHED"].includes(data.status))throw new HikeError("invalid");
     if(data.status==="COMPLETED"&&data.startsAt>new Date())throw new HikeError("future",409);
@@ -71,7 +78,7 @@ export async function changeBooking(actor:Actor,hikeId:string,action:string,book
     const hike=await lockHike(tx,hikeId);
     if(action==="join"){
       if(actor.role!=="Tourist")throw new HikeError("forbidden",403);
-      if(hike.status!=="PUBLISHED"||hike.startsAt<=new Date()||!await tx.route.findFirst({where:{id:hike.routeId,status:"PUBLISHED"}}))throw new HikeError("closed",409);
+      if(hike.status!=="PUBLISHED"||hike.startsAt<=new Date()||!await tx.route.findFirst({where:{id:hike.routeId,status:"PUBLISHED"}})||!await tx.user.findFirst({where:{id:hike.guideId,role:"Guide"}}))throw new HikeError("closed",409);
       const existing=await tx.hikeBooking.findUnique({where:{hikeId_touristId:{hikeId,touristId:actor.id}}});
       if(existing&&activeBookingStatuses.includes(existing.status as typeof activeBookingStatuses[number]))return existing;
       if(existing?.status==="REJECTED")throw new HikeError("rejected",409);

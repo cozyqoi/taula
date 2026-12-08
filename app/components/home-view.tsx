@@ -18,7 +18,7 @@ export default function HomeView({year}:{year:number}) {
           <h1 className="max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl xl:text-6xl">{t.title}</h1>
           <p className="mt-7 max-w-lg text-base leading-relaxed text-[var(--muted)] sm:text-lg">{t.intro}</p>
           <div className="mt-9 flex flex-wrap items-center gap-5">
-            <a href="#possibilities" className="primary-button">{t.cta}<span aria-hidden="true">↗</span></a>
+            <Link href="/routes" className="primary-button">{t.cta}<span aria-hidden="true">↗</span></Link>
             <a href="#about" className="nav-link py-3 text-sm font-semibold">{t.about} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
@@ -35,12 +35,13 @@ export default function HomeView({year}:{year:number}) {
           <p className="self-end text-base leading-8 text-[var(--muted)]">{t.description}</p>
         </div>
       </section>
-      <section id="possibilities" aria-label={t.cta} className="shell py-16 lg:py-20">
+      <section id="possibilities" aria-label={t.featuresLabel} className="shell py-16 lg:py-20">
         <div className="grid gap-10 md:grid-cols-3 md:gap-8">
           {t.features.map((feature,i)=><article key={sections[i]} id={sections[i]} className="feature-card scroll-mt-8 rounded-2xl border border-[var(--border)] p-6">
-            <div className="mb-8 flex items-center justify-between gap-2"><span className="feature-number">0{i+1}</span>{i!==0&&<span className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)]">{t.future}</span>}</div>
+            <div className="mb-8 flex items-center justify-between gap-2"><span className="feature-number">0{i+1}</span>{i===1&&<span className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)]">{t.future}</span>}</div>
             <h3 className="mb-3 text-xl font-semibold tracking-tight">{feature.title}</h3><p className="text-sm leading-7 text-[var(--muted)]">{feature.text}</p>
             {i===0&&<Link className="nav-link mt-5 inline-block py-3 text-sm font-semibold underline" href="/routes">{t.nav[0]}</Link>}
+            {i===2&&<Link className="nav-link mt-5 inline-block py-3 text-sm font-semibold underline" href="/guides">{t.chooseGuide}</Link>}
           </article>)}
         </div>
       </section>
