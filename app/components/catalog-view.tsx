@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { RouteMap } from "./route-map";
+import { ReviewRating } from "./reviews";
 import { gpxDictionaries } from "../gpx-dictionaries";
 import type { MetricField } from "@/lib/gpx-metrics";
 import { hikeDictionaries } from "../hike-dictionaries";
@@ -33,6 +34,7 @@ export function RouteCards({items,completedIds=[]}:{items:CatalogItem[];complete
     <p className="mb-2 mt-6 text-sm text-[var(--muted)]">{translated(item,"district",locale)}</p>
     <h2 className="break-words text-2xl font-semibold tracking-tight"><Link className="nav-link" href={`/routes/${item.slug}`}>{translated(item,"name",locale)}</Link></h2>
     <p className="mt-4 text-sm">{completedIds.includes(item.id)&&<span className="mb-3 block font-semibold">{hikeDictionaries[locale].completed}</span>}{t.difficulty}: {item.difficulty?t[item.difficulty]:t.unknown}</p>
+    {!!item.reviewSummary?.count&&<div className="mt-4"><ReviewRating summary={item.reviewSummary}/></div>}
     {!!item.collections?.length&&<div className="mt-4 flex flex-wrap gap-2">{item.collections.map(c=><Link key={c.id} className="nav-link rounded-full border border-[var(--border)] px-3 py-2 text-sm" href={`/routes?collection=${encodeURIComponent(c.slug)}`}>{collectionName(c,locale)}</Link>)}</div>}
     <dl className="mt-5 grid gap-3 text-sm">{(["distanceKm","elevationGainM","durationHours"] as const).map(key=>item[key]!=null&&<div className="flex flex-wrap justify-between gap-2" key={key}><dt className="text-[var(--muted)]">{t[key]}</dt><dd className="font-semibold">{new Intl.NumberFormat(locale).format(item[key]!)}</dd></div>)}</dl>
   </article>)}</div>;

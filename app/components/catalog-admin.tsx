@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {CabinetNavigation,CabinetLink} from "./cabinet-navigation";
 import { AdminForm,AdminFieldset,TranslationTabs,validateAdminForm,revealAdminFields } from "./admin-form";
 import { GpxMetricsPanel } from "./gpx-metrics-panel";
 import { gpxDictionaries } from "../gpx-dictionaries";
@@ -18,7 +19,7 @@ function DeleteConfirmation({busy,cancel,confirm}:{busy:boolean;cancel:()=>void;
   useEffect(()=>{dialog.current?.showModal();},[]);
   return <dialog ref={dialog} onCancel={event=>{event.preventDefault();if(!busy)cancel();}} aria-labelledby="delete-title" className="auth-card m-auto max-w-lg text-[var(--foreground)]"><h2 id="delete-title" className="text-xl font-semibold">{t.confirmDelete}</h2><div className="mt-6 flex flex-wrap gap-4"><button autoFocus disabled={busy} className="secondary-button" onClick={cancel}>{t.cancel}</button><button disabled={busy} className="primary-button" onClick={confirm}>{t.confirm}</button></div></dialog>;
 }
-export function CatalogAdminLinks(){const {locale}=useLanguage(),t=catalogDictionaries[locale];return <div className="my-8 flex flex-wrap gap-4">{(["peaks","routes"] as const).map(kind=><Link key={kind} className="primary-button" href={`/admin/catalog/${kind}`}>{t[kind]}</Link>)}</div>;}
+export function CatalogAdminLinks(){const {locale}=useLanguage(),t=catalogDictionaries[locale];return <CabinetNavigation>{(["peaks","routes"] as const).map(kind=><CabinetLink key={kind} href={`/admin/catalog/${kind}`}>{t[kind]}</CabinetLink>)}</CabinetNavigation>;}
 export function CatalogAdminList({kind,items}:{kind:Kind;items:CatalogItem[]}){
   const {locale}=useLanguage(),t=catalogDictionaries[locale];
   return <main id="main" className="shell py-16 lg:py-24"><Link className="nav-link text-sm" href="/admin">{t.adminBack}</Link><h1 className="mt-8 text-4xl font-semibold tracking-tight">{t.manage}: {t[kind]}</h1><CatalogAdminLinks/><Link className="primary-button mb-8" href={`/admin/catalog/${kind}/new`}>{t.create}</Link>

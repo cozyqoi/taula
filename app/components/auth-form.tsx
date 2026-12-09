@@ -10,7 +10,7 @@ export function AuthForm({mode,notice,returnTo}:{mode:"login"|"register";notice?
 const router = useRouter();
 const {locale} = useLanguage(), t=authDictionaries[locale];
 const register=mode==="register";
-const safeReturn=returnTo&&(returnTo==="/equipment/cart"||/^\/hikes\/[a-zA-Z0-9_-]+$/.test(returnTo))?returnTo:null;
+const safeReturn=returnTo&&(returnTo==="/equipment/cart"||/^\/hikes\/[a-zA-Z0-9_-]+$/.test(returnTo)||/^\/(routes|peaks)\/[a-z0-9]+(-[a-z0-9]+)*(#reviews)?$/.test(returnTo))?returnTo:null;
 const [busy,setBusy]=useState(false), [error,setError]=useState<keyof typeof t|null>(null);
 async function submit(event:FormEvent<HTMLFormElement>) {
 event.preventDefault(); setError(null);

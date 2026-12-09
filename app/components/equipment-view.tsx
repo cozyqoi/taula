@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
+import {CabinetLink} from "./cabinet-navigation";
 import { useState } from "react";
 import { useLanguage } from "./language-provider";
 import { rentalDictionaries } from "../rental-dictionaries";
 import { equipmentCategories,rentalText,type EquipmentItem } from "@/lib/rental-shared";
 import { Photograph } from "./catalog-view";
 import { readCart,writeCart } from "./rental-cart";
-export function RentalLinks({admin=false}:{admin?:boolean}){const {locale}=useLanguage(),t=rentalDictionaries[locale];return admin?<><Link className="primary-button" href="/admin/equipment">{t.equipment}</Link><Link className="primary-button" href="/admin/rentals">{t.orders}</Link><Link className="primary-button" href="/admin/rental-settings">{t.settings}</Link></>:<Link className="secondary-button mt-6" href="/account/rentals">{t.myRentals}</Link>;}
+export function RentalLinks({admin=false}:{admin?:boolean}){const {locale}=useLanguage(),t=rentalDictionaries[locale];return admin?<><CabinetLink href="/admin/equipment">{t.equipment}</CabinetLink><CabinetLink href="/admin/rentals">{t.orders}</CabinetLink><CabinetLink href="/admin/rental-settings">{t.settings}</CabinetLink></>:<CabinetLink href="/account/rentals">{t.myRentals}</CabinetLink>;}
 export function EquipmentView({items,filters}:{items:EquipmentItem[];filters:Record<string,string>}){
  const {locale}=useLanguage(),t=rentalDictionaries[locale];
  return <main id="main" className="shell py-16 lg:py-24"><div className="flex flex-wrap items-center justify-between gap-6"><h1 className="text-4xl font-semibold tracking-tight">{t.equipment}</h1><Link className="secondary-button" href="/equipment/cart">{t.cart} →</Link></div><p className="mt-5 max-w-2xl leading-relaxed text-[var(--muted)]">{t.intro}</p>

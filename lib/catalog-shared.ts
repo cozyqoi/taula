@@ -7,6 +7,7 @@ export type Photo = {url:string; source:string; attribution:string; license:stri
 export type CollectionItem = {id:string;slug:string;nameKk:string;nameRu:string;nameEn:string};
 export type GpxAttachment = {id:string;originalName:string};
 export type CatalogItem = {
+  reviewSummary?:import("./review-shared").ReviewSummary;
   id:string; slug:string; status:typeof statuses[number];
   nameKk:string; nameRu:string; nameEn:string;
   descriptionKk:string; descriptionRu:string; descriptionEn:string;

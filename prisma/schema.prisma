@@ -30,6 +30,8 @@ model User {
   completions RouteCompletion[]
   guideProfile GuideProfile?
   rentals Rental[]
+  reviews Review[]
+  reviewModerations ReviewModeration[]
 }
 
 model Session {
@@ -114,6 +116,7 @@ model Peak {
   latitude Float?
   longitude Float?
   routes Route[]
+  reviews Review[]
   memberships PeakCollection[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -158,6 +161,7 @@ model Route {
   gpxTrackId String?
   durationHours Float?
   hikes Hike[]
+  reviews Review[]
   completions RouteCompletion[]
   gpxAssetId String? @unique
   gpxAsset UploadAsset? @relation(fields: [gpxAssetId], references: [id], onDelete: Restrict)
@@ -430,4 +434,48 @@ model RentalEvent {
   actorId String
   createdAt DateTime @default(now())
   @@index([rentalId, createdAt])
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model Review {
+  id String @id @default(cuid())
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  routeId String?
+  route Route? @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  peakId String?
+  peak Peak? @relation(fields: [peakId], references: [id], onDelete: Restrict)
+  rating Int?
+  comment String? @db.VarChar(2000)
+  status ReviewStatus @default(PUBLISHED)
+  moderationReason String? @db.VarChar(1000)
+  deletedAt DateTime?
+  purgedAt DateTime?
+  publishedAt DateTime @default(now())
+  editedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  moderations ReviewModeration[]
+  @@unique([authorId, routeId])
+  @@unique([authorId, peakId])
+  @@index([routeId, status, deletedAt, publishedAt, id])
+  @@index([peakId, status, deletedAt, publishedAt, id])
+  @@index([authorId, publishedAt, id])
+  @@index([status, publishedAt, id])
+}
+
+model ReviewModeration {
+  id String @id @default(cuid())
+  reviewId String
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  actorId String
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  status ReviewStatus
+  reason String @db.VarChar(1000)
+  createdAt DateTime @default(now())
+  @@index([reviewId, createdAt, id])
 }

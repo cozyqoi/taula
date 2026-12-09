@@ -51,6 +51,10 @@ rectangle "TAULA — implemented features" {
   usecase "Upload real photos, preserve attribution\nand choose a cover" as Photos
   usecase "Attach, replace and detach GPX\nwith confirmation" as GPX
   usecase "Select primary GPX track, preview measurements\nand explicitly apply with provenance" as GPXMetrics
+  usecase "Read route / peak reviews, ratings,\nsort and browse pages" as ReadReviews
+  usecase "Create or edit one own review per object\nwithout a completion requirement" as WriteReview
+  usecase "View My reviews, soft-delete / restore, or erase\ncontent permanently while retaining restrictions" as OwnReviews
+  usecase "Filter reviews, hide with a reason,\nrestore and inspect moderation history" as ModerateReviews
   usecase "Choose peak membership\nin collections" as Collections
   usecase "Download GPX of a published route" as Download
 }
@@ -88,6 +92,13 @@ Administrator -- Delete
 Administrator -- Photos
 Administrator -- GPX
 Administrator -- GPXMetrics
+Guest -- ReadReviews
+Tourist -- WriteReview
+Guide -- WriteReview
+Tourist -- OwnReviews
+Guide -- OwnReviews
+Administrator -- OwnReviews
+Administrator -- ModerateReviews
 Administrator -- Collections
 Guest -- Download
 Guest -- Equipment

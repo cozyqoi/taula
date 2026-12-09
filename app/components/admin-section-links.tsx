@@ -1,9 +1,10 @@
 "use client";
 import { HikesLink } from "./hikes-view";
 import { GuideProfileLink } from "./guides-view";
-import "./admin-view.css";
+import {CabinetNavigation} from "./cabinet-navigation";
 import { RentalLinks } from "./equipment-view";
+import { ReviewLink } from "./reviews";
 
 export function AdminSectionLinks() {
-  return <div className="admin-section-links"><HikesLink admin/><GuideProfileLink admin/><RentalLinks admin/></div>;
+  return <CabinetNavigation><HikesLink admin/><GuideProfileLink admin/><RentalLinks admin/><ReviewLink admin/></CabinetNavigation>;
 }

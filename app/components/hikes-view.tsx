@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {CabinetLink} from "./cabinet-navigation";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "./language-provider";
@@ -25,7 +26,7 @@ export function HikeCards({items}:{items:HikeItem[]}){
   return items.length?<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map(h=><article key={h.id} className="auth-card min-w-0"><HikePhoto route={h.route}/><h3 className="mt-5 break-words text-2xl font-semibold"><Link className="nav-link" href={`/hikes/${h.id}`}>{hikeText(h,"name",locale)}</Link></h3><p className="mt-3">{t.guide}: <GuideName guide={h.guide}/></p><p className="mt-3 text-sm">{hikeDate(h.startsAt,locale)}</p><p className="mt-3">{t.priceKzt}: {h.priceKzt.toLocaleString(locale)} ₸</p><p className="mt-2">{t.remaining}: {h.remaining} / {h.capacity}</p><Link className="secondary-button mt-5" href={`/hikes/${h.id}`}>{t.details}</Link></article>)}</div>:<p className="notice">{t.empty}</p>;
 }
 export function UpcomingHikes({items}:{items:HikeItem[]}){const {locale}=useLanguage();return <section className="mt-16"><h2 className="mb-6 text-2xl font-semibold">{hikeDictionaries[locale].upcoming}</h2><HikeCards items={items}/></section>;}
-export function HikesLink({admin=false}:{admin?:boolean}){const {locale}=useLanguage(),t=hikeDictionaries[locale];return <Link href="/guide/hikes" className="primary-button mt-6">{admin?t.allHikes:t.myHikes}</Link>;}
+export function HikesLink({admin=false}:{admin?:boolean}){const {locale}=useLanguage(),t=hikeDictionaries[locale];return <CabinetLink href="/guide/hikes">{admin?t.allHikes:t.myHikes}</CabinetLink>;}
 export function HikeDetail({hike:h,role,booking}:{hike:HikeItem;role?:string;booking:BookingItem|null}){
   const {locale}=useLanguage(),t=hikeDictionaries[locale];const {busy,message,run}=useHikeAction();const [confirm,setConfirm]=useState(false);
   const open=h.status==="PUBLISHED"&&new Date(h.startsAt)>new Date();const active=booking&&["PENDING","CONFIRMED"].includes(booking.status);

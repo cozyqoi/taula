@@ -273,6 +273,30 @@ erDiagram
         String actorId
         DateTime createdAt
     }
+    Review {
+        String id PK
+        String authorId FK
+        String routeId FK "nullable"
+        String peakId FK "nullable"
+        Int rating "nullable"
+        String comment "nullable"
+        ReviewStatus status
+        String moderationReason "nullable"
+        DateTime deletedAt "nullable"
+        DateTime purgedAt "nullable"
+        DateTime publishedAt
+        DateTime editedAt "nullable"
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    ReviewModeration {
+        String id PK
+        String reviewId FK
+        String actorId FK
+        ReviewStatus status
+        String reason
+        DateTime createdAt
+    }
     User ||--o{ Session : "userId"
     User ||--o{ Account : "userId"
     Peak |o--o{ Route : "peakId"
@@ -293,3 +317,8 @@ erDiagram
     Rental ||--o{ RentalItem : "rentalId"
     Equipment ||--o{ RentalItem : "equipmentId"
     Rental ||--o{ RentalEvent : "rentalId"
+    User ||--o{ Review : "authorId"
+    Route |o--o{ Review : "routeId"
+    Peak |o--o{ Review : "peakId"
+    Review ||--o{ ReviewModeration : "reviewId"
+    User ||--o{ ReviewModeration : "actorId"

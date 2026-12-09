@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {CabinetLink} from "./cabinet-navigation";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useLanguage } from "./language-provider";
@@ -12,7 +13,7 @@ import { hikeText,type HikeItem } from "@/lib/hike-shared";
 
 export function GuideProfileLink({admin=false}:{admin?:boolean}) {
   const {locale}=useLanguage(),t=guideDictionaries[locale];
-  return <Link className={admin?"primary-button mt-6":"secondary-button mt-6"} href={admin?"/admin/guides":"/guide/profile"}>{admin?t.manage:t.myProfile}</Link>;
+  return <CabinetLink href={admin?"/admin/guides":"/guide/profile"}>{admin?t.manage:t.myProfile}</CabinetLink>;
 }
 export function GuideLanguages({languages}:{languages:string[]}) {
   const {locale}=useLanguage();
