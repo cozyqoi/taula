@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CatalogError, validateCatalog } from "@/lib/catalog-validation";
 import { revalidatePath } from "next/cache";
 import { peakInclude,routeInclude } from "@/lib/catalog-includes";
+import { routeMetricUpdate } from "@/lib/gpx-analysis";
 type Context={params:Promise<{kind:string;path?:string[]}>};
 async function handle(request:Request,context:Context) {
   const actor=await currentUser();
@@ -29,6 +30,7 @@ async function handle(request:Request,context:Context) {
       const raw=await request.text();if(raw.length>300000)throw new CatalogError("invalid");
       const body=JSON.parse(raw),validated=validateCatalog(body,kind);
       const result=await db.$transaction(async tx=>{
+        if(id&&kind==="routes")await tx.$queryRaw`SELECT id FROM "Route" WHERE id=${id} FOR UPDATE`;
         for(const photo of validated.data.photos)if(photo.assetId&&!await tx.uploadAsset.findFirst({where:{id:photo.assetId,kind:"PHOTO"}}))throw new CatalogError("invalidPhoto","photos");
         if(validated.kind==="peaks"){
           let memberships;
@@ -52,7 +54,10 @@ async function handle(request:Request,context:Context) {
             if(await tx.route.findFirst({where:{gpxAssetId,...(id?{id:{not:id}}:{})}}))throw new CatalogError("gpxInUse");
           }
         }
-        const data={...validated.data,...(gpxAssetId!==undefined?{gpxAssetId}:{})};
+        const existing=id?await tx.route.findUnique({where:{id},select:{gpxAssetId:true}}):null;
+        const metrics=await routeMetricUpdate(tx,id,body,validated.data,gpxAssetId===undefined?existing?.gpxAssetId??null:gpxAssetId);
+        validateCatalog({...body,...metrics},"routes");
+        const data={...validated.data,...metrics,...(gpxAssetId!==undefined?{gpxAssetId}:{})};
         return id?tx.route.update({where:{id},data,include:routeInclude}):tx.route.create({data,include:routeInclude});
       });
       revalidatePath("/routes","layout");revalidatePath("/peaks","layout");revalidatePath("/admin");

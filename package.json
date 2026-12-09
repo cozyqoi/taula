@@ -24,13 +24,16 @@
     "check:local-demo": "tsx scripts/check-local-demo.ts",
     "test:hikes": "tsx scripts/hikes-smoke.ts",
     "test:guides": "tsx scripts/guide-profiles-smoke.ts",
-    "test:rentals": "tsx scripts/rentals-smoke.ts"
+    "test:rentals": "tsx scripts/rentals-smoke.ts",
+    "test:gpx": "tsx scripts/gpx-parser-test.ts",
+    "test:map": "tsx scripts/route-map-smoke.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "1.7.27",
     "dotenv": "18.0.10",
+    "leaflet": "1.9.4",
     "next": "16.4.6",
     "pg": "8.23.1",
     "react": "19.3.0",
@@ -41,6 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/leaflet": "1.9.23",
     "@types/node": "^20",
     "@types/pg": "8.23.1",
     "@types/react": "^19",

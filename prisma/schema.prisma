@@ -151,6 +151,11 @@ model Route {
   finishLongitude Float?
   distanceKm Float?
   elevationGainM Float?
+  elevationLossM Float?
+  elevationMinM Float?
+  elevationMaxM Float?
+  metricSources Json @default("{}")
+  gpxTrackId String?
   durationHours Float?
   hikes Hike[]
   completions RouteCompletion[]

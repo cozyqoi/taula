@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { AdminFieldset } from "./admin-form";
 import { useEffect,useRef,useState } from "react";
 import { useLanguage } from "./language-provider";
 import { catalogDictionaries } from "../catalog-dictionaries";
@@ -27,19 +28,19 @@ export function PhotoFields({photos,onChange,disabled,onBusy,onError,uploadUrl="
     try{for(const file of files){const asset=await upload(file,"PHOTO",uploadUrl);next=[...next,{url:asset.url,assetId:asset.id,origin:"OWN",source:"",attribution:"",license:"",licenseUrl:""}];onChange(next);}}
     catch(error){onError(error instanceof Error?error.message:"unavailable");}finally{onBusy(false);}
   }
-  return <fieldset disabled={disabled} className="auth-card min-w-0"><legend className="font-semibold">{t.photos}</legend><p className="mb-6 max-w-3xl text-sm leading-relaxed">{hint??t.photoHint}</p><div className="grid gap-8">{photos.map((photo,i)=><div key={photo.assetId??i} className="grid min-w-0 gap-5 border-b border-[var(--border)] pb-6">
+  return <AdminFieldset disabled={disabled} title={t.photos}><p className="mb-6 max-w-3xl text-sm leading-relaxed">{hint??t.photoHint}</p><div className="grid gap-8">{photos.map((photo,i)=><div key={photo.assetId??i} className="grid min-w-0 gap-5 border-b border-[var(--border)] pb-6">
     <Preview key={photo.url} url={photo.url}/><div className="flex flex-wrap items-center gap-4">{i===0?<strong className="text-sm">{t.cover}</strong>:<button type="button" className="secondary-button" onClick={()=>onChange([photo,...photos.filter((_,n)=>n!==i)])}>{t.makeCover}</button>}<button type="button" className="nav-link py-3 text-sm" onClick={()=>onChange(photos.filter((_,n)=>n!==i))}>{t.removePhoto}</button></div>
     <div className="grid gap-4 md:grid-cols-2"><label className="field-label">{t.photoOrigin}<select value={photo.origin??"EXTERNAL"} onChange={e=>change(i,"origin",e.target.value)}><option value="OWN">{t.ownPhoto}</option><option value="EXTERNAL">{t.externalPhoto}</option></select></label>
-    {!photo.assetId&&<label className="field-label">{t.photoUrl}<input required value={photo.url} maxLength={2048} onChange={e=>change(i,"url",e.target.value)}/></label>}
-    {(["source","attribution","license","licenseUrl"] as const).map((key,j)=><label key={key} className="field-label">{[t.photoSource,t.attribution,t.license,t.licenseUrl][j]}{(photo.origin==="OWN"||key==="licenseUrl")?` (${t.optional})`:""}<input required={photo.origin!=="OWN"&&key!=="licenseUrl"} value={photo[key]} maxLength={key==="attribution"?500:key==="license"?200:2048} onChange={e=>change(i,key,e.target.value)}/></label>)}
+    {!photo.assetId&&<label className="field-label">{t.photoUrl}<input name={`photoUrl${i}`} required value={photo.url} maxLength={2048} onChange={e=>change(i,"url",e.target.value)}/></label>}
+    {(["source","attribution","license","licenseUrl"] as const).map((key,j)=><label key={key} className="field-label">{[t.photoSource,t.attribution,t.license,t.licenseUrl][j]}{(photo.origin==="OWN"||key==="licenseUrl")?` (${t.optional})`:""}<input name={`photo${i}-${key}`} required={photo.origin!=="OWN"&&key!=="licenseUrl"} value={photo[key]} maxLength={key==="attribution"?500:key==="license"?200:2048} onChange={e=>change(i,key,e.target.value)}/></label>)}
     </div></div>)}</div>
     <div className="mt-6 flex flex-wrap items-center gap-5"><label className="field-label">{t.uploadPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" multiple={maxPhotos>1} disabled={disabled||photos.length>=maxPhotos} onChange={e=>{const files=Array.from(e.target.files??[]);e.target.value="";void uploadPhotos(files);}}/></label>{allowExternalUrl&&<button disabled={photos.length>=maxPhotos} type="button" className="secondary-button" onClick={()=>onChange([...photos,{url:"",origin:"EXTERNAL",source:"",attribution:"",license:"",licenseUrl:""}])}>{t.addPhoto}</button>}</div>
-  </fieldset>;
+  </AdminFieldset>;
 }
 export function GpxField({file,onChange,disabled,onBusy,onError}:Props&{file:GpxAttachment|null;onChange:(file:GpxAttachment|null,confirmed:boolean)=>void}){
   const{locale}=useLanguage(),t=catalogDictionaries[locale];const[pending,setPending]=useState<File|"detach"|null>(null);
   async function load(selected:File,confirmed:boolean){onBusy(true);try{const asset=await upload(selected,"GPX");onChange(asset,confirmed);}catch(error){onError(error instanceof Error?error.message:"unavailable");}finally{onBusy(false);setPending(null);}}
-  return <fieldset disabled={disabled} className="auth-card min-w-0"><legend className="font-semibold">{t.gpx}</legend><p className="mb-5 text-sm leading-relaxed">{t.gpxHint}</p><p className="mb-5 break-words">{file?<a className="nav-link underline" href={`/api/files/${file.id}`}>{file.originalName}</a>:t.noGpx}</p><div className="flex flex-wrap items-center gap-5"><label className="field-label">{file?t.gpxReplace:t.gpxChoose}<input type="file" accept=".gpx,application/gpx+xml" onChange={e=>{const selected=e.target.files?.[0];e.target.value="";if(selected){if(file)setPending(selected);else void load(selected,false);}}}/></label>{file&&<button className="secondary-button" type="button" onClick={()=>setPending("detach")}>{t.gpxDetach}</button>}</div>
+  return <AdminFieldset disabled={disabled} title={t.gpx}><p className="mb-5 text-sm leading-relaxed">{t.gpxHint}</p><p className="mb-5 break-words">{file?<a className="nav-link underline" href={`/api/files/${file.id}`}>{file.originalName}</a>:t.noGpx}</p><div className="flex flex-wrap items-center gap-5"><label className="field-label">{file?t.gpxReplace:t.gpxChoose}<input type="file" accept=".gpx,application/gpx+xml" onChange={e=>{const selected=e.target.files?.[0];e.target.value="";if(selected){if(file)setPending(selected);else void load(selected,false);}}}/></label>{file&&<button className="secondary-button" type="button" onClick={()=>setPending("detach")}>{t.gpxDetach}</button>}</div>
     {pending&&<ConfirmDialog title={pending==="detach"?t.gpxDetachConfirm:t.gpxReplaceConfirm} busy={disabled} cancel={()=>setPending(null)} confirm={()=>{if(pending==="detach"){onChange(null,true);setPending(null);}else void load(pending,true);}}/>}
-  </fieldset>;
+  </AdminFieldset>;
 }

@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import { AdminForm,AdminFieldset,TranslationTabs,validateAdminForm,revealAdminFields } from "./admin-form";
+import { GpxMetricsPanel } from "./gpx-metrics-panel";
+import { gpxDictionaries } from "../gpx-dictionaries";
+import { metricFields,type MetricField,type GpxAnalysis } from "@/lib/gpx-metrics";
 import { useEffect, useRef, useState,useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "./language-provider";
@@ -27,15 +31,31 @@ export function CatalogEditor({kind,item,peaks,collections}:{kind:Kind;item?:Cat
   const [draft,setDraft]=useState<CatalogItem|undefined>(item);
   const [fileBusy,setFileBusy]=useState(false),[gpx,setGpx]=useState<GpxAttachment|null>(item?.gpxAsset??null),[gpxConfirmed,setGpxConfirmed]=useState(false);
   const [navigating,startNavigation]=useTransition();
+  const [metricValues,setMetricValues]=useState<Record<MetricField,string>>(()=>Object.fromEntries(metricFields.map(k=>[k,String(item?.[k]??"")])) as Record<MetricField,string>);
+  const [autoFields,setAutoFields]=useState<MetricField[]>(()=>metricFields.filter(k=>item?.metricSources?.[k]?.kind==="GPX"));
+  const [manualFields,setManualFields]=useState<MetricField[]>([]),[applyProof,setApplyProof]=useState<{sha256:string;fields:MetricField[]}|null>(null);
+  const [trackId,setTrackId]=useState<string|null>(item?.gpxTrackId??null);
+  const g=gpxDictionaries[locale];
+  function clearAutomatic(){setMetricValues(prev=>({...prev,...Object.fromEntries(autoFields.map(k=>[k,""]))}));setAutoFields([]);setApplyProof(null);}
+  function applyMetrics(data:GpxAnalysis){
+    if(!data.metrics)return;
+    const fields=metricFields.filter(k=>data.metrics![k]!==null);
+    if(fields.some(k=>metricValues[k]!==""&&!autoFields.includes(k))&&!window.confirm(g.confirm))return;
+    setMetricValues(prev=>({...prev,...Object.fromEntries(fields.map(k=>[k,String(data.metrics![k])]))}));
+    setAutoFields(fields);setManualFields(prev=>prev.filter(k=>!fields.includes(k)));setApplyProof({sha256:data.sha256,fields});setTrackId(data.selectedId);
+  }
+  function metricField(key:MetricField){return <label key={key} className="field-label min-w-0">{g[key]}<input name={key} type="number" step="any" min={key==="elevationMinM"||key==="elevationMaxM"?-12000:0} max={key==="distanceKm"?10000:100000} value={metricValues[key]} onChange={e=>{setMetricValues(prev=>({...prev,[key]:e.target.value}));setManualFields(prev=>[...new Set([...prev,key])]);setAutoFields(prev=>prev.filter(k=>k!==key));setApplyProof(prev=>prev?{...prev,fields:prev.fields.filter(k=>k!==key)}:null);}}/>{autoFields.includes(key)&&<span className="text-xs text-[var(--muted)]">{g.byGpx}</span>}</label>;}
+
   function uploadBusy(value:boolean){setFileBusy(value);if(value)setMessage(null);}
-  function label(key:string){return t[key as keyof typeof t]??key;}
+  function label(key:string){return t[key as keyof typeof t]??g[key as keyof typeof g]??key;}
   async function save(form:HTMLFormElement,status?:CatalogItem["status"]){
+    if(!validateAdminForm(form))return;
     setBusy(true);setMessage(null);
     try{
       const body=Object.fromEntries(new FormData(form));
-      const res=await fetch(`/api/admin/catalog/${kind}${item?"/"+item.id:""}`,{method:item?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,...(status?{status}:{}),photos,...(kind==="peaks"?{collectionIds:new FormData(form).getAll("collectionIds")}:{gpxAssetId:gpx?.id??null,confirmGpx:gpxConfirmed?item?.gpxAssetId:undefined})})});
-      const data=await res.json();if(!res.ok){setMessage(data);return;}
-      setMessage({code:"saved"});setDraft(data);startNavigation(()=>{router.replace(`/admin/catalog/${kind}/${data.id}`);router.refresh();});
+      const res=await fetch(`/api/admin/catalog/${kind}${item?"/"+item.id:""}`,{method:item?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,...(status?{status}:{}),photos,...(kind==="peaks"?{collectionIds:new FormData(form).getAll("collectionIds")}:{gpxTrackId:trackId,applyGpx:applyProof?.fields.length?applyProof:undefined,manualMetricFields:manualFields,gpxAssetId:gpx?.id??null,confirmGpx:gpxConfirmed?item?.gpxAssetId:undefined})})});
+      const data=await res.json();if(!res.ok){setMessage(data);if(data.field)revealAdminFields(form,[data.field]);return;}
+      setMessage({code:"saved"});setDraft(data);if(kind==="routes"){setMetricValues(Object.fromEntries(metricFields.map(k=>[k,String(data[k]??"")])) as Record<MetricField,string>);setAutoFields(metricFields.filter(k=>data.metricSources?.[k]?.kind==="GPX"));setManualFields([]);setApplyProof(null);setTrackId(data.gpxTrackId??null);}startNavigation(()=>{router.replace(`/admin/catalog/${kind}/${data.id}`);router.refresh();});
     }catch{setMessage({code:"unavailable"});}finally{setBusy(false);}
   }
   async function remove(){
@@ -46,22 +66,24 @@ export function CatalogEditor({kind,item,peaks,collections}:{kind:Kind;item?:Cat
   const value=(key:string)=>String((item as unknown as Record<string,unknown>|undefined)?.[key]??"");
   function field(key:string,title:string,options:{required?:boolean;area?:boolean;type?:string;min?:number;max?:number}={}){
     const shared={name:key,id:key,defaultValue:value(key),required:options.required,"aria-invalid":message?.field===key||undefined};
-    return <label className="field-label min-w-0" key={key} htmlFor={key}>{title}{options.area?<textarea {...shared} rows={5} maxLength={key.startsWith("description")?20000:2000}/>:<input {...shared} type={options.type??"text"} min={options.min} max={options.max} step={options.type==="number"?"any":undefined} maxLength={options.type==="number"?undefined:key==="slug"?100:2048} pattern={key==="slug"?"[a-z0-9]+(-[a-z0-9]+)*":undefined}/>}</label>;
+    return <label className="field-label min-w-0" key={key} htmlFor={key}>{title}{options.area?<textarea {...shared} rows={5} maxLength={key.startsWith("description")?20000:2000}/>:<input {...shared} type={options.type??"text"} min={options.min} max={options.max} step={options.type==="number"?"any":undefined} maxLength={options.type==="number"?undefined:key==="slug"?100:key.startsWith("name")||key.startsWith("district")?200:2048} pattern={key==="slug"?"[a-z0-9]+(-[a-z0-9]+)*":undefined}/>}</label>;
   }
   return <main id="main" className="shell py-16"><Link className="nav-link text-sm" href={`/admin/catalog/${kind}`}>{t[kind]}</Link><h1 className="mt-8 break-words text-3xl font-semibold tracking-tight">{item?translated(item,"name",locale):t.create}</h1><p className="my-6 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">{t.formHint}</p>
-    <form className="grid gap-8" onSubmit={event=>{event.preventDefault();void save(event.currentTarget);}}>
-      <fieldset disabled={busy||fileBusy||navigating} className="auth-card grid min-w-0 gap-6 md:grid-cols-2"><legend className="font-semibold">{t.details}</legend>{field("slug",t.slug,{required:true})}<label className="field-label">{t.status}<select name="status" defaultValue={item?.status??"DRAFT"}>{statuses.map(s=><option key={s} value={s}>{t[s]}</option>)}</select></label>{field("informationSource",t.informationSource,{type:"url"})}
+    <AdminForm className="grid gap-8" onSubmit={event=>{event.preventDefault();void save(event.currentTarget);}}>
+      <AdminFieldset title={t.details} disabled={busy||fileBusy||navigating} className="grid gap-6 md:grid-cols-2">{field("slug",t.slug,{required:true})}<label className="field-label">{t.status}<select name="status" defaultValue={item?.status??"DRAFT"}>{statuses.map(s=><option key={s} value={s}>{t[s]}</option>)}</select></label>{field("informationSource",t.informationSource,{type:"url"})}
         {kind==="routes"&&<><label className="field-label">{t.peakId}<select name="peakId" defaultValue={item?.peakId??""}><option value="">{t.none}</option>{peaks.map(p=><option key={p.id} value={p.id}>{translated(p,"name",locale)} · {t[p.status]}</option>)}</select></label><label className="field-label">{t.difficulty}<select name="difficulty" defaultValue={item?.difficulty??""}><option value="">{t.unknown}</option>{difficulties.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label></>}
-        {(kind==="peaks"?["elevationM","latitude","longitude"]:["distanceKm","elevationGainM","durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"]).map(key=>field(key,label(key),{type:"number",min:key.toLowerCase().includes("latitude")?-90:key.toLowerCase().includes("longitude")?-180:0,max:key.toLowerCase().includes("latitude")?90:key.toLowerCase().includes("longitude")?180:key==="elevationM"?9000:key==="elevationGainM"?100000:10000}))}
-      </fieldset>
-      <section><h2 className="mb-5 text-xl font-semibold">{t.translations}</h2>{kind==="routes"&&<p className="mb-5 text-sm">{t.scaleHint}</p>}<div className="grid gap-6 lg:grid-cols-3">{(["Kk","Ru","En"] as const).map((lang,i)=><fieldset disabled={busy||fileBusy||navigating} key={lang} className="auth-card grid min-w-0 content-start gap-5"><legend className="px-2 font-semibold">{["Қазақша","Русский","English"][i]}</legend>{field("name"+lang,t.name,{required:true})}{field("district"+lang,t.district,{required:true})}{field("description"+lang,t.description,{required:true,area:true})}{kind==="routes"&&<>{field("difficultyScale"+lang,t.difficultyScale,{area:true})}{field("season"+lang,t.season)}</>}</fieldset>)}</div></section>
-      {kind==="peaks"&&<fieldset disabled={busy||fileBusy||navigating} className="auth-card"><legend className="font-semibold">{t.collections}</legend><p className="mb-5 text-sm leading-relaxed">{t.collectionsHint}</p>{collections.map(collection=><label key={collection.id} className="flex items-center gap-3 py-3"><input type="checkbox" name="collectionIds" value={collection.id} defaultChecked={item?.memberships?.some(m=>m.collection.id===collection.id)} className="h-5 w-5"/>{collectionName(collection,locale)}</label>)}</fieldset>}
+        {(kind==="peaks"?["elevationM","latitude","longitude"]:["durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"]).map(key=>field(key,label(key),{type:"number",min:key.toLowerCase().includes("latitude")?-90:key.toLowerCase().includes("longitude")?-180:0,max:key.toLowerCase().includes("latitude")?90:key.toLowerCase().includes("longitude")?180:key==="elevationM"?9000:key==="elevationGainM"?100000:10000}))}
+        {kind==="routes"&&metricFields.map(metricField)}
+      </AdminFieldset>
+      <TranslationTabs title={t.translations} disabled={busy||fileBusy||navigating}>{lang=><>{kind==="routes"&&<p className="text-sm">{t.scaleHint}</p>}{field("name"+lang,t.name,{required:true})}{field("district"+lang,t.district,{required:true})}{field("description"+lang,t.description,{required:true,area:true})}{kind==="routes"&&<>{field("difficultyScale"+lang,t.difficultyScale,{area:true})}{field("season"+lang,t.season)}</>}</>}</TranslationTabs>
+      {kind==="peaks"&&<AdminFieldset title={t.collections} disabled={busy||fileBusy||navigating}><p className="mb-5 text-sm leading-relaxed">{t.collectionsHint}</p>{collections.map(collection=><label key={collection.id} className="flex items-center gap-3 py-3"><input type="checkbox" name="collectionIds" value={collection.id} defaultChecked={item?.memberships?.some(m=>m.collection.id===collection.id)} className="h-5 w-5"/>{collectionName(collection,locale)}</label>)}</AdminFieldset>}
       <PhotoFields photos={photos} onChange={setPhotos} disabled={busy||fileBusy||navigating} onBusy={uploadBusy} onError={code=>setMessage({code})}/>
-      {kind==="routes"&&<GpxField file={gpx} onChange={(file,confirmed)=>{setGpx(file);if(confirmed)setGpxConfirmed(true);}} disabled={busy||fileBusy||navigating} onBusy={uploadBusy} onError={code=>setMessage({code})}/>}
+      {kind==="routes"&&<GpxField file={gpx} onChange={(file,confirmed)=>{clearAutomatic();setTrackId(null);setGpx(file);if(confirmed)setGpxConfirmed(true);}} disabled={busy||fileBusy||navigating} onBusy={uploadBusy} onError={code=>setMessage({code})}/>}
+      {kind==="routes"&&gpx&&<GpxMetricsPanel assetId={gpx.id} trackId={trackId} disabled={busy||fileBusy||navigating} onSelect={id=>{clearAutomatic();setTrackId(id);}} onApply={applyMetrics}/>}
       {fileBusy&&<p role="status">{t.uploading}</p>}
       {message&&<p role={message.code==="saved"?"status":"alert"} className="notice break-words">{label(message.code)}{message.field&&<> ({label(message.field.replace(/Kk$|Ru$|En$/,""))}{/Kk$|Ru$|En$/.test(message.field)?" / "+message.field.slice(-2):""})</>}</p>}
-      <div className="flex flex-wrap gap-4"><button disabled={busy||fileBusy||navigating} className="primary-button">{busy?t.loading:t.save}</button>{(["PUBLISHED","DRAFT","ARCHIVED"] as const).map((status,i)=><button disabled={busy||fileBusy||navigating} key={status} type="button" className="secondary-button" onClick={e=>{const form=e.currentTarget.form!;if(form.reportValidity())void save(form,status);}}>{[t.publish,t.unpublish,t.archive][i]}</button>)}{item&&<button disabled={busy||fileBusy||navigating} type="button" className="secondary-button" onClick={()=>setConfirm(true)}>{t.delete}</button>}<button type="button" className="secondary-button" onClick={e=>{const form=e.currentTarget.form!;if(!form.reportValidity())return;try{const data=validateCatalog({...Object.fromEntries(new FormData(form)),photos},kind).data;setDraft({...data,id:item?.id??"preview",createdAt:item?.createdAt??new Date().toISOString(),updatedAt:item?.updatedAt??new Date().toISOString()});setPreview(p=>!p);}catch(error){setMessage(error instanceof CatalogError?{code:error.code,field:error.field}:{code:"invalid"});}}}>{t.preview}</button></div>
-    </form>
+      <div className="flex flex-wrap gap-4"><button disabled={busy||fileBusy||navigating} className="primary-button">{busy?t.loading:t.save}</button>{(["PUBLISHED","DRAFT","ARCHIVED"] as const).map((status,i)=><button disabled={busy||fileBusy||navigating} key={status} type="button" className="secondary-button" onClick={e=>{const form=e.currentTarget.form!;if(validateAdminForm(form))void save(form,status);}}>{[t.publish,t.unpublish,t.archive][i]}</button>)}{item&&<button disabled={busy||fileBusy||navigating} type="button" className="secondary-button" onClick={()=>setConfirm(true)}>{t.delete}</button>}<button type="button" className="secondary-button" onClick={e=>{const form=e.currentTarget.form!;if(!validateAdminForm(form))return;try{const data=validateCatalog({...Object.fromEntries(new FormData(form)),photos},kind).data;setDraft({...data,id:item?.id??"preview",createdAt:item?.createdAt??new Date().toISOString(),updatedAt:item?.updatedAt??new Date().toISOString()});setPreview(p=>!p);}catch(error){setMessage(error instanceof CatalogError?{code:error.code,field:error.field}:{code:"invalid"});}}}>{t.preview}</button></div>
+    </AdminForm>
     {confirm&&<DeleteConfirmation busy={busy} cancel={()=>setConfirm(false)} confirm={()=>void remove()}/>}
     {preview&&draft&&<section className="auth-card mt-16"><h2 className="mb-8 text-xl font-semibold">{t.preview}</h2><CatalogDetail kind={kind} item={draft} preview/></section>}
   </main>;

@@ -60,5 +60,5 @@ export function validateCatalog(input:unknown,kind:Kind) {
   if((startLatitude===null)!==(startLongitude===null))invalid("startLatitude");
   if((finishLatitude===null)!==(finishLongitude===null))invalid("finishLatitude");
   return {kind,data:{...common,...notes,peakId:text(d,"peakId",false,128),difficulty,startLatitude,startLongitude,finishLatitude,finishLongitude,
-    distanceKm:number(d,"distanceKm",0,10000,true),elevationGainM:number(d,"elevationGainM",0,100000),durationHours:number(d,"durationHours",0,10000,true)}} as const;
+    distanceKm:number(d,"distanceKm",0,10000),elevationGainM:number(d,"elevationGainM",0,100000),elevationLossM:number(d,"elevationLossM",0,100000),elevationMinM:number(d,"elevationMinM",-12000,100000),elevationMaxM:number(d,"elevationMaxM",-12000,100000),durationHours:number(d,"durationHours",0,10000,true)}} as const;
 }

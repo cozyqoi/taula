@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { parseGpx,selectGpxTrack,displayGpx } from "../lib/gpx";
+import { analyseTracks,calculateGpxMetrics,geographicDistance } from "../lib/gpx-metrics";
+let checks=0;
+function test(name:string,fn:()=>void){fn();checks++;console.log("PASS "+name);}
+const doc=(s:string)=>Buffer.from(`<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">${s}</gpx>`);
+const segment=(heights:(number|null)[],offset=0)=>"<trkseg>"+heights.map((h,i)=>`<trkpt lat="0" lon="${offset+i/1000}">${h===null?"":`<ele>${h}</ele>`}</trkpt>`).join("")+"</trkseg>";
+const metrics=(heights:(number|null)[])=>calculateGpxMetrics(parseGpx(doc(`<trk>${segment(heights)}</trk>`)).tracks[0]);
+test("one degree on the equator is 111.195 km",()=>{assert.ok(Math.abs(geographicDistance([0,0],[0,1])-111195.0802)<.01);const m=calculateGpxMetrics(parseGpx(doc('<rte><rtept lat="0" lon="0"/><rtept lat="0" lon="1"/></rte>')).tracks[0]);assert.equal(m.distanceKm,111.195);});
+test("cumulative ascent/descent is not the min/max difference",()=>{const m=metrics([100,110,105,115,100]);assert.equal(m.elevationGainM,20);assert.equal(m.elevationLossM,20);assert.equal(m.elevationMaxM,115);assert.equal(m.elevationMinM,100);});
+test("flat zero and negative elevations stay valid",()=>{assert.equal(metrics([0,0,0]).elevationGainM,0);const m=metrics([-20,-10,0]);assert.equal(m.elevationMinM,-20);assert.equal(m.elevationMaxM,0);assert.equal(m.elevationGainM,20);assert.equal(m.elevationLossM,0);});
+test("3 m deadband suppresses small oscillations",()=>{const m=metrics([100,101,99,102,100,101]);assert.equal(m.elevationGainM,0);assert.equal(m.elevationLossM,0);});
+test("gradual slope accumulates from the last accepted elevation",()=>{const m=metrics([0,1,2,3,4,5,6,5,4,3,2,1,0]);assert.equal(m.elevationGainM,6);assert.equal(m.elevationLossM,6);});
+test("sub-threshold terminal residual is deliberately ignored",()=>{assert.equal(metrics([0,3,5]).elevationGainM,3);});
+test("segment gaps add neither distance nor elevation change",()=>{const track=parseGpx(doc(`<trk>${segment([0,10])}${segment([500,490],50)}</trk>`)).tracks[0],m=calculateGpxMetrics(track);assert.equal(m.distanceKm,.222);assert.equal(m.elevationGainM,10);assert.equal(m.elevationLossM,10);});
+test("missing heights never become zero",()=>{const m=metrics([null,null]);assert.equal(m.elevationGainM,null);assert.equal(m.elevationLossM,null);assert.equal(m.elevationMinM,null);assert.equal(m.elevationMaxM,null);assert.equal(m.distanceKm,.111);});
+test("partial heights expose only available extrema, no full ascent/descent",()=>{const m=metrics([-10,0,null,100,110]);assert.equal(m.elevationComplete,false);assert.equal(m.elevationGainM,null);assert.equal(m.elevationLossM,null);assert.equal(m.elevationMinM,-10);assert.equal(m.elevationMaxM,110);assert.equal(m.elevationPoints,4);});
+test("independent tracks and rte require explicit selection",()=>{const data=parseGpx(doc(`<trk><name>First &amp; safe</name>${segment([0,10])}</trk><rte><rtept lat="40" lon="70"><ele>100</ele></rtept><rtept lat="41" lon="71"><ele>200</ele></rtept></rte><trk>${segment([40,35],10)}</trk>`));assert.equal(analyseTracks(data).metrics,null);assert.equal(selectGpxTrack(data),null);assert.equal(analyseTracks(data,"trk:0").metrics?.elevationGainM,10);assert.equal(analyseTracks(data,"trk:1").metrics?.elevationLossM,5);assert.equal(analyseTracks(data,"rte:0").metrics?.elevationGainM,100);assert.equal(data.tracks[0].name,"First & safe");const selected=displayGpx(selectGpxTrack(data,"trk:1")!);assert.deepEqual(selected.start,[0,10]);assert.deepEqual(selected.finish,[0,10.001]);});
+test("waypoints do not imply route length or gain",()=>{const data=parseGpx(doc('<wpt lat="0" lon="0"><ele>50</ele></wpt><wpt lat="1" lon="1"><ele>100</ele></wpt>'));assert.equal(analyseTracks(data).metrics,null);});
+test("isolated point has extrema but no continuous measurements",()=>{const m=metrics([0]);assert.equal(m.distanceKm,null);assert.equal(m.elevationGainM,null);assert.equal(m.elevationMinM,0);});
+test("prefixed GPX elevations supported; blank elevation stays missing",()=>{const d=parseGpx(Buffer.from('<p:gpx xmlns:p="http://www.topografix.com/GPX/1/1" version="1.1"><p:trk><p:trkseg><p:trkpt lat="0" lon="0"><p:ele>-3</p:ele></p:trkpt><p:trkpt lat="0" lon="1"><p:ele> </p:ele></p:trkpt></p:trkseg></p:trk></p:gpx>'));assert.deepEqual(d.tracks[0].elevations,[[-3,null]]);});
+test("invalid, nonfinite and unreasonable elevations rejected",()=>{for(const height of ["NaN","Infinity","1e999","-12001","100001"]){assert.throws(()=>parseGpx(doc(`<trk><trkseg><trkpt lat="0" lon="0"><ele>${height}</ele></trkpt></trkseg></trk>`)));}});
+console.log(`GPX measurements: ${checks} tests passed`);

@@ -18,7 +18,7 @@ export type CatalogItem = {
   difficultyScaleKk?:string|null; difficultyScaleRu?:string|null; difficultyScaleEn?:string|null;
   seasonKk?:string|null; seasonRu?:string|null; seasonEn?:string|null;
   startLatitude?:number|null; startLongitude?:number|null; finishLatitude?:number|null; finishLongitude?:number|null;
-  distanceKm?:number|null; elevationGainM?:number|null; durationHours?:number|null;
+  distanceKm?:number|null; elevationGainM?:number|null; elevationLossM?:number|null;elevationMinM?:number|null;elevationMaxM?:number|null;metricSources?:import("./gpx-metrics").MetricSources;gpxTrackId?:string|null; durationHours?:number|null;
   gpxAssetId?:string|null; gpxAsset?:GpxAttachment|null;
   memberships?:{collection:CollectionItem}[]; collections?:CollectionItem[];
 };

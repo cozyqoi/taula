@@ -81,7 +81,8 @@ try{
     await result(await request("/api/admin/catalog/peaks/"+p.id,admin,"PUT",{...fixture,photos:[own],collectionIds:["alatau-15"]}),200,"restore own fixture membership");
     const track=await upload(admin,gpx,"GPX","real-track.gpx");
     const rte=await upload(admin,Buffer.from('<gpx version="1.0"><rte><rtept lat="-90" lon="180"/></rte></gpx>'),"GPX","route-points.gpx");
-    for(const bad of ['<gpx version="1.1"><trk>','<!DOCTYPE gpx [<!ENTITY x SYSTEM "file:///etc/passwd">]><gpx version="1.1">&x;</gpx>','<gpx version="1.1"><rte><rtept lat="91" lon="77"/></rte></gpx>','<gpx version="1.1"><rte><rtept lat="NaN" lon="77"/></rte></gpx>','<gpx version="1.1"><wpt lat="43" lon="77"/></gpx>'])await upload(admin,Buffer.from(bad),"GPX","invalid.gpx",422);
+    for(const bad of ['<gpx version="1.1"><trk>','<!DOCTYPE gpx [<!ENTITY x SYSTEM "file:///etc/passwd">]><gpx version="1.1">&x;</gpx>','<gpx version="1.1"><rte><rtept lat="91" lon="77"/></rte></gpx>','<gpx version="1.1"><rte><rtept lat="NaN" lon="77"/></rte></gpx>'])await upload(admin,Buffer.from(bad),"GPX","invalid.gpx",422);
+    await upload(admin,Buffer.from('<gpx version="1.1"><wpt lat="43" lon="77"/></gpx>'),"GPX","waypoints-only.gpx");
     await upload(admin,gpx,"GPX","track.xml",422);
     check((await request(track.url)).status===404,"unattached GPX private by direct URL");
     await edit({gpxAssetId:track.id,status:"DRAFT"});

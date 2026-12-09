@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { RouteMap } from "./route-map";
+import { gpxDictionaries } from "../gpx-dictionaries";
+import type { MetricField } from "@/lib/gpx-metrics";
 import { hikeDictionaries } from "../hike-dictionaries";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -59,18 +62,21 @@ export function CatalogView({items,filters,collections,completedIds=[],tourist=f
 }
 export function CatalogDetail({item,kind,related=[],preview=false}:{item:CatalogItem;kind:"peaks"|"routes";related?:CatalogItem[];preview?:boolean}) {
   const {locale}=useLanguage(),t=catalogDictionaries[locale];
-  const fields=kind==="peaks"?["elevationM","latitude","longitude"] as const:["distanceKm","elevationGainM","durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"] as const;
+  const fields=kind==="peaks"?["elevationM","latitude","longitude"] as const:["distanceKm","elevationGainM","elevationLossM","elevationMinM","elevationMaxM","durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"] as const;
+  const g=gpxDictionaries[locale],incompleteElevation=Object.values(item.metricSources??{}).some(source=>source?.kind==="GPX"&&source.elevationComplete===false);
+  const hasMapCoordinates=[[item.startLatitude,item.startLongitude],[item.finishLatitude,item.finishLongitude]].some(([lat,lon])=>typeof lat==="number"&&typeof lon==="number"&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180);
   return <div className="min-w-0">{!preview&&<Link href="/routes" className="nav-link mb-8 inline-block text-sm">{t.back}</Link>}
     <p className="mb-3 text-sm text-[var(--muted)]">{translated(item,"district",locale)}</p><h1 className="break-words text-4xl font-semibold tracking-tight sm:text-5xl">{translated(item,"name",locale)}</h1>
     <div className="mt-10 grid items-start gap-10 lg:grid-cols-2"><div className="grid min-w-0 gap-6">{photosOf(item).map((photo,i)=><Photograph key={photo.url+i} photo={photo} alt={translated(item,"name",locale)!}/>)}{!photosOf(item).length&&<p>{t.noPhoto}</p>}</div>
       <div className="min-w-0"><p className="whitespace-pre-wrap break-words leading-relaxed">{translated(item,"description",locale)}</p>
-        <dl className="my-8 grid gap-4">{fields.map(key=>item[key]!=null&&<div key={key} className="flex flex-wrap justify-between gap-3 border-b border-[var(--border)] pb-3"><dt>{t[key]}</dt><dd className="font-semibold">{new Intl.NumberFormat(locale,{maximumFractionDigits:6}).format(item[key]!)}</dd></div>)}
+        <dl className="my-8 grid gap-4">{fields.map(key=>(item[key]!=null||incompleteElevation&&(key==="elevationGainM"||key==="elevationLossM"))&&<div key={key} className="flex flex-wrap justify-between gap-3 border-b border-[var(--border)] pb-3"><dt>{(g as Record<string,string>)[key]??(t as Record<string,string>)[key]}{item.metricSources?.[key as MetricField]?.kind==="GPX"&&<span className="ml-2 text-xs text-[var(--muted)]">{g.byGpx}{(item.metricSources[key as MetricField] as {partial?:boolean})?.partial?` · ${g.partial}`:""}</span>}</dt><dd className="font-semibold">{item[key]==null?g.unavailable:new Intl.NumberFormat(locale,{maximumFractionDigits:6}).format(item[key]!)}</dd></div>)}
           {kind==="routes"&&<><div><dt>{t.difficulty}</dt><dd className="mt-1 font-semibold">{item.difficulty?t[item.difficulty]:t.unknown}</dd></div>{translated(item,"difficultyScale",locale)&&<div><dt>{t.difficultyScale}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[var(--muted)]">{translated(item,"difficultyScale",locale)}</dd></div>}<div><dt>{t.season}</dt><dd className="mt-1">{translated(item,"season",locale)||t.unknown}</dd></div></>}
         </dl>
         {item.peak&&<Link className="nav-link mb-6 inline-block underline" href={`/peaks/${item.peak.slug}`}>{translated(item.peak,"name",locale)}</Link>}
         {kind==="routes"&&item.gpxAssetId&&<a className="primary-button mt-6" href={`/api/files/${item.gpxAssetId}`}>{t.downloadGpx}</a>}
         <dl className="mt-6 grid gap-2 text-sm text-[var(--muted)]">{(["createdAt","updatedAt"] as const).map(key=><div key={key}><dt className="inline">{t[key]}: </dt><dd className="inline">{new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(new Date(item[key]))}</dd></div>)}</dl>
       </div></div>
+    {kind==="routes"&&item.id!=="preview"&&<RouteMap key={item.id+item.updatedAt+item.gpxAssetId} routeId={item.id} version={item.updatedAt+":"+(item.gpxAssetId??"")} preview={preview} initialEmpty={!preview&&!item.gpxAssetId&&!hasMapCoordinates}/>}
     {kind==="peaks"&&<section className="mt-16"><h2 className="mb-8 text-2xl font-semibold">{t.related}</h2>{related.length?<RouteCards items={related}/>:<p>{t.noRelated}</p>}</section>}
   </div>;
 }

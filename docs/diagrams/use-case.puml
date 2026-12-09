@@ -19,6 +19,8 @@ rectangle "TAULA — implemented features" {
   usecase "Browse published routes" as Browse
   usecase "Search routes across three languages\nand filter by difficulty / collection" as Search
   usecase "View a published route\nand its photo credits" as Route
+  usecase "View GPX route map with separate segments,\nroute endpoints and OpenStreetMap attribution" as RouteMap
+  usecase "Preview saved map of a draft or archived route" as MapPreview
   usecase "View a published peak\nand its published routes" as Peak
   usecase "Switch interface language\n(kk / ru / en)" as Language
   usecase "View own account profile" as Profile
@@ -48,6 +50,7 @@ rectangle "TAULA — implemented features" {
   usecase "Delete catalogue record\nwithout dependencies (confirmed)" as Delete
   usecase "Upload real photos, preserve attribution\nand choose a cover" as Photos
   usecase "Attach, replace and detach GPX\nwith confirmation" as GPX
+  usecase "Select primary GPX track, preview measurements\nand explicitly apply with provenance" as GPXMetrics
   usecase "Choose peak membership\nin collections" as Collections
   usecase "Download GPX of a published route" as Download
 }
@@ -56,6 +59,8 @@ Guest -- Login
 Guest -- Browse
 Guest -- Search
 Guest -- Route
+Guest -- RouteMap
+Administrator -- MapPreview
 Guest -- Peak
 Guest -- Language
 Tourist -- Profile
@@ -82,6 +87,7 @@ Administrator -- Publish
 Administrator -- Delete
 Administrator -- Photos
 Administrator -- GPX
+Administrator -- GPXMetrics
 Administrator -- Collections
 Guest -- Download
 Guest -- Equipment

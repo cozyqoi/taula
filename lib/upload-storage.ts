@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir,readFile,writeFile,unlink } from "node:fs/promises";
+import { mkdir,readFile,writeFile,unlink,stat } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
@@ -7,8 +7,9 @@ import { CatalogError } from "./catalog-validation";
 import { MAX_FILE_BYTES,validatePhoto,validateGpx } from "./upload-validation";
 
 const root=path.resolve(process.cwd(),"storage/uploads");
-export async function readUpload(key:string){
+export async function readUpload(key:string,maxBytes?:number){
   if(!/^[a-f0-9-]{36}\.(webp|gpx)$/.test(key))throw new Error("Invalid storage key");
+  if(maxBytes!==undefined&&(await stat(path.join(root,key))).size>maxBytes)throw new CatalogError("fileTooLarge");
   return readFile(path.join(root,key));
 }
 // Bound the multipart body itself before parsing, including requests without Content-Length.
