@@ -1,0 +1,5 @@
+.taula-peak-map .taula-map-frame { margin-top: 16px; height: 380px; }
+.taula-peak-map[data-compact] .taula-map-frame { height: 260px; }
+.taula-peak-marker { display: flex; align-items: center; justify-content: center; border: 2px solid #fffcf7; border-radius: 50%; background: #17324d; color: #fffcf7; font-size: 18px; box-shadow: 0 1px 3px #17324d55; }
+.taula-peak-marker:focus-visible { outline: 3px solid #17324d; outline-offset: 3px; }
+@media(max-width:639px) { .taula-peak-map .taula-map-frame { height: 320px; } .taula-peak-map[data-compact] .taula-map-frame { height: 240px; } }

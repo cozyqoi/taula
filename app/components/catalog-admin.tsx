@@ -13,6 +13,7 @@ import { translated,photosOf,statuses,difficulties,collectionName,type Kind,type
 import { CatalogDetail } from "./catalog-view";
 import { CatalogError, validateCatalog } from "@/lib/catalog-validation";
 import { PhotoFields,GpxField } from "./catalog-files";
+import { PeakLocationMap } from "./peak-location-map";
 type Message={code:string;field?:string};
 function DeleteConfirmation({busy,cancel,confirm}:{busy:boolean;cancel:()=>void;confirm:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null),{locale}=useLanguage(),t=catalogDictionaries[locale];
@@ -30,6 +31,9 @@ export function CatalogEditor({kind,item,peaks,collections}:{kind:Kind;item?:Cat
   const {locale}=useLanguage(),t=catalogDictionaries[locale],router=useRouter();
   const [photos,setPhotos]=useState<Photo[]>(item?photosOf(item):[]),[message,setMessage]=useState<Message|null>(null),[busy,setBusy]=useState(false),[confirm,setConfirm]=useState(false),[preview,setPreview]=useState(false);
   const [draft,setDraft]=useState<CatalogItem|undefined>(item);
+  const [coordinates,setCoordinates]=useState({latitude:String(item?.latitude??""),longitude:String(item?.longitude??"")});
+  const [peakId,setPeakId]=useState(item?.peakId??"");
+  const selectedPeak=peaks.find(p=>p.id===peakId);
   const [fileBusy,setFileBusy]=useState(false),[gpx,setGpx]=useState<GpxAttachment|null>(item?.gpxAsset??null),[gpxConfirmed,setGpxConfirmed]=useState(false);
   const [navigating,startNavigation]=useTransition();
   const [metricValues,setMetricValues]=useState<Record<MetricField,string>>(()=>Object.fromEntries(metricFields.map(k=>[k,String(item?.[k]??"")])) as Record<MetricField,string>);
@@ -66,15 +70,18 @@ export function CatalogEditor({kind,item,peaks,collections}:{kind:Kind;item?:Cat
   }
   const value=(key:string)=>String((item as unknown as Record<string,unknown>|undefined)?.[key]??"");
   function field(key:string,title:string,options:{required?:boolean;area?:boolean;type?:string;min?:number;max?:number}={}){
-    const shared={name:key,id:key,defaultValue:value(key),required:options.required,"aria-invalid":message?.field===key||undefined};
+    const coordinate=kind==="peaks"&&(key==="latitude"||key==="longitude");
+    const shared={name:key,id:key,...(coordinate?{value:coordinates[key],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setCoordinates(prev=>({...prev,[key]:event.target.value}))}:{defaultValue:value(key)}),required:options.required,"aria-invalid":message?.field===key||undefined};
     return <label className="field-label min-w-0" key={key} htmlFor={key}>{title}{options.area?<textarea {...shared} rows={5} maxLength={key.startsWith("description")?20000:2000}/>:<input {...shared} type={options.type??"text"} min={options.min} max={options.max} step={options.type==="number"?"any":undefined} maxLength={options.type==="number"?undefined:key==="slug"?100:key.startsWith("name")||key.startsWith("district")?200:2048} pattern={key==="slug"?"[a-z0-9]+(-[a-z0-9]+)*":undefined}/>}</label>;
   }
   return <main id="main" className="shell py-16"><Link className="nav-link text-sm" href={`/admin/catalog/${kind}`}>{t[kind]}</Link><h1 className="mt-8 break-words text-3xl font-semibold tracking-tight">{item?translated(item,"name",locale):t.create}</h1><p className="my-6 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">{t.formHint}</p>
     <AdminForm className="grid gap-8" onSubmit={event=>{event.preventDefault();void save(event.currentTarget);}}>
       <AdminFieldset title={t.details} disabled={busy||fileBusy||navigating} className="grid gap-6 md:grid-cols-2">{field("slug",t.slug,{required:true})}<label className="field-label">{t.status}<select name="status" defaultValue={item?.status??"DRAFT"}>{statuses.map(s=><option key={s} value={s}>{t[s]}</option>)}</select></label>{field("informationSource",t.informationSource,{type:"url"})}
-        {kind==="routes"&&<><label className="field-label">{t.peakId}<select name="peakId" defaultValue={item?.peakId??""}><option value="">{t.none}</option>{peaks.map(p=><option key={p.id} value={p.id}>{translated(p,"name",locale)} · {t[p.status]}</option>)}</select></label><label className="field-label">{t.difficulty}<select name="difficulty" defaultValue={item?.difficulty??""}><option value="">{t.unknown}</option>{difficulties.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label></>}
+        {kind==="routes"&&<><label className="field-label">{t.peakId}<select name="peakId" value={peakId} onChange={event=>setPeakId(event.target.value)}><option value="">{t.none}</option>{peaks.map(p=><option key={p.id} value={p.id}>{translated(p,"name",locale)} · {t[p.status]}</option>)}</select></label><label className="field-label">{t.difficulty}<select name="difficulty" defaultValue={item?.difficulty??""}><option value="">{t.unknown}</option>{difficulties.map(d=><option key={d} value={d}>{t[d]}</option>)}</select></label></>}
         {(kind==="peaks"?["elevationM","latitude","longitude"]:["durationHours","startLatitude","startLongitude","finishLatitude","finishLongitude"]).map(key=>field(key,label(key),{type:"number",min:key.toLowerCase().includes("latitude")?-90:key.toLowerCase().includes("longitude")?-180:0,max:key.toLowerCase().includes("latitude")?90:key.toLowerCase().includes("longitude")?180:key==="elevationM"?9000:key==="elevationGainM"?100000:10000}))}
+        {kind==="peaks"&&<div className="min-w-0 md:col-span-2"><PeakLocationMap latitude={coordinates.latitude} longitude={coordinates.longitude} disabled={busy||fileBusy||navigating} onChange={point=>setCoordinates({latitude:point?String(point[0]):"",longitude:point?String(point[1]):""})}/></div>}
         {kind==="routes"&&metricFields.map(metricField)}
+        {kind==="routes"&&selectedPeak&&<div className="min-w-0 md:col-span-2"><PeakLocationMap key={selectedPeak.id} compact name={translated(selectedPeak,"name",locale)!} latitude={selectedPeak.latitude} longitude={selectedPeak.longitude}/></div>}
       </AdminFieldset>
       <TranslationTabs title={t.translations} disabled={busy||fileBusy||navigating}>{lang=><>{kind==="routes"&&<p className="text-sm">{t.scaleHint}</p>}{field("name"+lang,t.name,{required:true})}{field("district"+lang,t.district,{required:true})}{field("description"+lang,t.description,{required:true,area:true})}{kind==="routes"&&<>{field("difficultyScale"+lang,t.difficultyScale,{area:true})}{field("season"+lang,t.season)}</>}</>}</TranslationTabs>
       {kind==="peaks"&&<AdminFieldset title={t.collections} disabled={busy||fileBusy||navigating}><p className="mb-5 text-sm leading-relaxed">{t.collectionsHint}</p>{collections.map(collection=><label key={collection.id} className="flex items-center gap-3 py-3"><input type="checkbox" name="collectionIds" value={collection.id} defaultChecked={item?.memberships?.some(m=>m.collection.id===collection.id)} className="h-5 w-5"/>{collectionName(collection,locale)}</label>)}</AdminFieldset>}

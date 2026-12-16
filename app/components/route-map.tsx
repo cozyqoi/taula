@@ -4,6 +4,7 @@ import type { Map as LeafletMap } from "leaflet";
 import type { RouteGeometry,GpxPoint } from "@/lib/gpx";
 import { useLanguage } from "./language-provider";
 import { mapDictionaries } from "../map-dictionaries";
+import { MAP_TILE_URL,MAP_TILE_OPTIONS } from "@/lib/map-provider";
 import "leaflet/dist/leaflet.css";
 import "./route-map.css";
 // Namespaced regular CSS also works with this project's Tailwind Turbopack CSS loader.
@@ -31,7 +32,7 @@ export function RouteMap({routeId,version,preview=false,initialEmpty=false}:{rou
         const L=await import("leaflet");if(disposed||!container.current)return;
         map=L.map(container.current,{scrollWheelZoom:false,zoomControl:false,attributionControl:true,fadeAnimation:false,zoomAnimation:false});mapRef.current=map;
         L.control.zoom({zoomInTitle:t.zoomIn,zoomOutTitle:t.zoomOut}).addTo(map);
-        const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,keepBuffer:0,updateWhenIdle:true,referrerPolicy:"strict-origin-when-cross-origin",attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+        const tiles=L.tileLayer(MAP_TILE_URL,MAP_TILE_OPTIONS);
         tiles.on("tileerror",()=>{if(!disposed){setTileError(true);setTilesLoading(false);}});
         tiles.on("load",()=>{clearTimeout(tileTimeout);if(!disposed)setTilesLoading(false);});
         const geometry=result.geometry;

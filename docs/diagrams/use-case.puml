@@ -22,6 +22,9 @@ rectangle "TAULA — implemented features" {
   usecase "View GPX route map with separate segments,\nroute endpoints and OpenStreetMap attribution" as RouteMap
   usecase "Preview saved map of a draft or archived route" as MapPreview
   usecase "View a published peak\nand its published routes" as Peak
+  usecase "View saved peak marker" as PeakLocation
+  usecase "Select or drag peak point, enter / clear coordinates,\nexplicitly save; preview linked peak in route editor" as SetPeakLocation
+  usecase "View peak weather: current model forecast,\nnext 24 hours and 5 Almaty calendar days\n(on peak or its linked published route)" as Weather
   usecase "Switch interface language\n(kk / ru / en)" as Language
   usecase "View own account profile" as Profile
   usecase "Sign out" as Logout
@@ -66,6 +69,9 @@ Guest -- Route
 Guest -- RouteMap
 Administrator -- MapPreview
 Guest -- Peak
+Guest -- PeakLocation
+Administrator -- SetPeakLocation
+Guest -- Weather
 Guest -- Language
 Tourist -- Profile
 Tourist -- Logout

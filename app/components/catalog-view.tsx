@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { RouteMap } from "./route-map";
+import { PeakLocationMap } from "./peak-location-map";
 import { ReviewRating } from "./reviews";
 import { gpxDictionaries } from "../gpx-dictionaries";
 import type { MetricField } from "@/lib/gpx-metrics";
@@ -79,7 +80,7 @@ export function CatalogDetail({item,kind,related=[],preview=false}:{item:Catalog
         <dl className="mt-6 grid gap-2 text-sm text-[var(--muted)]">{(["createdAt","updatedAt"] as const).map(key=><div key={key}><dt className="inline">{t[key]}: </dt><dd className="inline">{new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(new Date(item[key]))}</dd></div>)}</dl>
       </div></div>
     {kind==="routes"&&item.id!=="preview"&&<RouteMap key={item.id+item.updatedAt+item.gpxAssetId} routeId={item.id} version={item.updatedAt+":"+(item.gpxAssetId??"")} preview={preview} initialEmpty={!preview&&!item.gpxAssetId&&!hasMapCoordinates}/>}
-    {kind==="peaks"&&<section className="mt-16"><h2 className="mb-8 text-2xl font-semibold">{t.related}</h2>{related.length?<RouteCards items={related}/>:<p>{t.noRelated}</p>}</section>}
+    {kind==="peaks"&&<><div className="auth-card mt-12"><PeakLocationMap latitude={item.latitude} longitude={item.longitude} name={translated(item,"name",locale)!}/></div><section className="mt-16"><h2 className="mb-8 text-2xl font-semibold">{t.related}</h2>{related.length?<RouteCards items={related}/>:<p>{t.noRelated}</p>}</section></>}
   </div>;
 }
 export function CatalogState({error,retry}:{error?:boolean;retry?:()=>void}) {const {locale}=useLanguage(),t=catalogDictionaries[locale];return <main id="main" className="shell py-24"><p role={error?"alert":"status"}>{error?t.unavailable:t.loading}</p>{retry&&<button className="primary-button mt-6" onClick={retry}>{t.retry}</button>}</main>;}
